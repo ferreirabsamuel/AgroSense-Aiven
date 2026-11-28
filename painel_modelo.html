@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* cores por papel: o tema escuro troca so estes valores (o menu lateral fica escuro nos dois) */
+  :root {
+    color-scheme: light;
+    /* menu lateral */
+    --menu: #07203d; --menu-texto: rgba(255,255,255,0.78); --menu-sub: rgba(255,255,255,0.55);
+    /* azul principal: item ativo, abas, barras */
+    --primaria: #1890ff; --primaria-fundo: #e6f4ff;
+    /* fundo e texto */
+    --pagina: #eef2f6; --cartao: #ffffff; --borda: #e6eaef; --linha: #f0f0f0;
+    --texto: #262626; --texto-2: #595959; --apagado: #8c8c8c;
+    --grade: #f0f0f0; --eixo: #d9d9d9; --num-escuro: #314659;
+    /* cores dos graficos, ligadas ao que a serie e */
+    --agua: #1890ff; --agua-clara: #a6d4ff; --calor: #f5703e; --folha: #13a8a8; --terra: #b8692e; --oliva: #5f7f1a;
+    /* estados: sempre junto de texto */
+    --bom: #389e0d; --atencao: #c27c00; --critico: #d9363e; --trigo: #faad14;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --primaria-fundo: #0f2a47;
+      --pagina: #10141a; --cartao: #1a1f27; --borda: #2a313b; --linha: #262c35;
+      --texto: #e8eaed; --texto-2: #b5bcc6; --apagado: #8590a0;
+      --grade: #262c35; --eixo: #3a424e; --num-escuro: #4a6077;
+      --agua-clara: #2b5a8a; --oliva: #8fb33a;
+      --bom: #49aa19; --atencao: #e0a21a; --critico: #e5575c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --primaria-fundo: #0f2a47;
+    --pagina: #10141a; --cartao: #1a1f27; --borda: #2a313b; --linha: #262c35;
+    --texto: #e8eaed; --texto-2: #b5bcc6; --apagado: #8590a0;
+    --grade: #262c35; --eixo: #3a424e; --num-escuro: #4a6077;
+    --agua-clara: #2b5a8a; --oliva: #8fb33a;
+    --bom: #49aa19; --atencao: #e0a21a; --critico: #e5575c;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--pagina); color: var(--texto);
+         font: 15px/1.5 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+         stroke-linecap: round; stroke-linejoin: round; }
+  button { font: inherit; }
+
+  /* ---------- estrutura: menu lateral + corpo (barra do topo e conteudo) */
+  .app { display: flex; min-height: 100vh; }
+  .menu { width: 240px; flex: none; background: var(--menu); color: var(--menu-texto);
+          display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+          transition: width 0.2s; }
+  .logo { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 24px; color: #fff;
+          font-size: 22px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+  .logo .ico { width: 28px; height: 28px; color: #7fd18b; }
+  .logo b { color: #7fd18b; font-weight: 700; }
+  .itens { margin-top: 24px; }
+  .item { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 24px; color: var(--menu-texto);
+          text-decoration: none; font-size: 16px; white-space: nowrap; }
+  .item:hover { color: #fff; }
+  .item[aria-current="page"] { background: var(--primaria); color: #fff; font-weight: 600; }
+  .item .nome { flex: 1; }
+  .subitens { padding: 4px 0 10px; }
+  .subitens[hidden] { display: none; }
+  .subitens a { display: block; padding: 6px 24px 6px 56px; color: var(--menu-sub); text-decoration: none;
+                font-size: 14px; white-space: nowrap; }
+  .subitens a:hover { color: #fff; }
+  .rodape-menu { margin: auto 0 0; padding: 16px 24px 20px; font-size: 12px; color: var(--menu-sub); }
+
+  .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .barra { height: 64px; background: var(--cartao); display: flex; align-items: center; gap: 12px; padding: 0 24px;
+           box-shadow: 0 1px 4px rgba(0,21,41,0.08); position: sticky; top: 0; z-index: 5; }
+  .icone { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0;
+           background: none; color: var(--texto-2); border-radius: 8px; cursor: pointer; }
+  .icone:hover { background: var(--pagina); color: var(--texto); }
+  .icone .ico { width: 22px; height: 22px; }
+  .titulo-pagina { font-size: 18px; font-weight: 600; }
+  .gerado { color: var(--apagado); font-size: 13px; }
+  .direita { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .contador { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px;
+              border-radius: 999px; background: var(--critico); color: #fff; font-size: 11px; font-weight: 700;
+              line-height: 18px; text-align: center; }
+  .contador[hidden] { display: none; }
+  .sino-caixa { position: relative; }
+  .lista-alertas { position: absolute; right: 0; top: 48px; width: min(360px, calc(100vw - 32px));
+                   background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 8px;
+                   box-shadow: 0 8px 24px rgba(0,21,41,0.16); }
+  .lista-alertas[hidden] { display: none; }
+  .lista-alertas button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--texto);
+                          padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  .lista-alertas button:hover { background: var(--pagina); }
+  .lista-alertas small { display: block; color: var(--texto-2); font-size: 13px; }
+  .lista-alertas p { margin: 8px 12px; color: var(--texto-2); font-size: 14px; }
+  .estacao { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
+  .estacao .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--primaria-fundo);
+                     color: var(--primaria); display: grid; place-items: center; }
+  .estacao small { display: block; color: var(--apagado); font-size: 12px; }
+
+  main { padding: 24px; }
+  section[hidden] { display: none; }
+  h3, h4 { margin: 0; font-weight: 600; }
+  h3 { font-size: 18px; }
+  h4 { font-size: 17px; margin-bottom: 12px; }
+  .sub { color: var(--texto-2); margin: 0 0 12px; font-size: 14px; }
+  .nota { color: var(--apagado); font-size: 13px; margin: 8px 0 0; }
+  .texto { margin: 0 0 12px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--pagina);
+         padding: 2px 6px; border-radius: 4px; }
+
+  /* ---------- cartoes de numero (4 no alto da pagina) */
+  .kpis { display: grid; grid-template-columns: 1fr 1fr 1fr 0.8fr; gap: 16px; margin-bottom: 20px; scroll-margin-top: 80px; }
+  .kpis.tres { grid-template-columns: 1fr 1fr 0.8fr; }
+  .kpi { background: var(--cartao); border-radius: 8px; padding: 18px 22px 14px; display: flex; flex-direction: column;
+         box-shadow: 0 1px 2px rgba(0,21,41,0.05); min-height: 210px; }
+  .kpi-topo { display: flex; justify-content: space-between; align-items: center; color: var(--apagado); font-size: 16px; }
+  .info { color: var(--apagado); cursor: help; display: inline-flex; }
+  .kpi-valor { font-size: 30px; font-weight: 400; margin: 6px 0 4px; line-height: 1.25; }
+  .kpi-valor.bom { color: var(--bom); font-weight: 600; } .kpi-valor.atencao { color: var(--atencao); font-weight: 600; }
+  .kpi-valor.critico { color: var(--critico); font-weight: 600; } .kpi-valor.neutro { color: var(--apagado); font-size: 24px; }
+  .kpi-meio { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .kpi-linha { display: flex; gap: 10px; color: var(--texto-2); font-size: 15px; margin: 2px 0; }
+  .kpi-linha strong { color: var(--texto); font-weight: 600; }
+  .mini { position: relative; height: 70px; }
+  .kpi-rodape { border-top: 1px solid var(--linha); margin-top: 12px; padding-top: 10px; font-size: 16px; text-align: center; }
+  .kpi-rodape small { display: block; color: var(--apagado); font-size: 13px; }
+  .kpi.centro { align-items: center; justify-content: center; text-align: center; }
+  .kpi.centro .kpi-topo { justify-content: center; font-size: 17px; }
+  .kpi.centro .kpi-valor { font-size: 34px; }
+  .kpi.centro .detalhe { color: var(--texto-2); font-size: 14px; }
+  .barra-progresso { width: 100%; height: 8px; background: var(--grade); border-radius: 4px; overflow: hidden; margin-top: 12px; }
+  .barra-progresso div { height: 100%; border-radius: 4px;
+                         background: linear-gradient(90deg, var(--bom), var(--atencao) 80%, var(--critico)); }
+
+  /* ---------- cartao grande: abas no alto, grafico a esquerda e lista numerada a direita */
+  .cartao { background: var(--cartao); border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,21,41,0.05);
+            scroll-margin-top: 80px; }
+  .cartao-topo { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 18px 24px 14px;
+                 border-bottom: 1px solid var(--linha); }
+  .cartao-topo .sub { margin: 0; }
+  .cartao-corpo { padding: 20px 24px 24px; }
+  .abas-cartao { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 0 24px;
+                 border-bottom: 1px solid var(--linha); min-height: 64px; }
+  .abas { display: flex; gap: 8px; align-self: stretch; }
+  .abas button { border: 0; background: none; color: var(--texto-2); font-size: 17px; padding: 0 12px; cursor: pointer;
+                 border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .abas button:hover { color: var(--primaria); }
+  .abas button[aria-selected="true"] { color: var(--primaria); border-bottom-color: var(--primaria); }
+  .periodos { display: flex; gap: 4px 18px; flex-wrap: wrap; margin-left: auto; }
+  .periodos[hidden] { display: none; }
+  .periodos button { border: 0; background: none; color: var(--texto-2); font-size: 16px; padding: 4px 0; cursor: pointer; }
+  .periodos button:hover, .periodos button[aria-pressed="true"] { color: var(--primaria); }
+  .intervalo { display: flex; align-items: center; gap: 14px; border: 1px solid var(--borda); border-radius: 6px;
+               padding: 6px 12px; color: var(--texto-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .periodos[hidden] + .intervalo { margin-left: auto; }
+  .intervalo .ico { color: var(--apagado); }
+  .intervalo select { font: inherit; color: var(--texto); background: var(--cartao); border: 0; padding: 0 4px; }
+  .divisao { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; padding: 20px 24px 24px; }
+  .grafico { position: relative; height: 300px; }
+
+  /* lista numerada (estilo ranking): os 3 primeiros com o numero escuro */
+  .ranking { list-style: none; margin: 0; padding: 0; counter-reset: pos; }
+  .ranking li { counter-increment: pos; display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 14px;
+                align-items: center; padding: 9px 0; }
+  .ranking li::before { content: counter(pos); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+                        font-size: 12px; font-weight: 700; background: var(--pagina); color: var(--texto-2); }
+  .ranking li:nth-child(-n+3)::before { background: var(--num-escuro); color: #fff; }
+  .ranking .nome { color: var(--texto-2); }
+  .ranking .valor { font-variant-numeric: tabular-nums; color: var(--texto); }
+  .ranking .trilho { grid-column: 2 / -1; height: 4px; background: var(--grade); border-radius: 2px; overflow: hidden; }
+  .ranking .trilho div { height: 100%; background: var(--primaria); border-radius: 2px; }
+  /* o porque da decisao usa a mesma lista, com a pergunta, o valor embaixo e a resposta a direita */
+  .porque li { align-items: start; border-bottom: 1px solid var(--linha); padding: 10px 0; }
+  .porque li:last-child { border-bottom: 0; }
+  .porque li::before, .porque li:nth-child(-n+3)::before { background: var(--primaria-fundo); color: var(--primaria); }
+  .porque .pergunta { font-weight: 600; font-size: 15px; }
+  .porque .valor { display: block; color: var(--texto-2); font-size: 13px; font-weight: 400; margin-top: 2px; }
+  /* o motivo gravado pela procedure, em destaque: a borda tem a cor da recomendacao */
+  .conclusao { margin: 0 0 6px; font-size: 16px; padding: 12px 14px; border-radius: 8px; background: var(--pagina);
+               border-left: 5px solid var(--cor-conclusao, var(--bom)); }
+  .conclusao.atencao { --cor-conclusao: var(--atencao); } .conclusao.critico { --cor-conclusao: var(--critico); }
+  /* detalhes do calculo: recolhido, para o foco ficar na necessidade do solo */
+  .detalhes { margin-top: 14px; border-top: 1px solid var(--linha); padding-top: 10px; }
+  .detalhes summary { cursor: pointer; color: var(--texto-2); font-weight: 600; }
+  .detalhes .ranking { margin-top: 6px; }
+
+  /* etiqueta de estado: cor + texto, a cor nunca fala sozinha */
+  .selo { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px 2px 8px; border-radius: 999px;
+          font-weight: 700; font-size: 13px; color: var(--cor-selo); white-space: nowrap;
+          background: color-mix(in srgb, var(--cor-selo) 13%, transparent);
+          border: 1px solid color-mix(in srgb, var(--cor-selo) 40%, transparent); }
+  .selo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cor-selo); }
+  .selo.bom { --cor-selo: var(--bom); } .selo.atencao { --cor-selo: var(--atencao); } .selo.critico { --cor-selo: var(--critico); }
+  .selo.neutro { --cor-selo: var(--apagado); }
+  .legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; color: var(--texto-2);
+             margin: -6px 0 4px; }
+  .legenda .selo { margin-left: 8px; }
+  #legenda-alerta { margin: 0 0 16px; }
+
+  /* alertas de rega, de praga e de dado velho: no topo das duas paginas; vermelho = agir, amarelo = atencao */
+  .alerta { --cor-alerta: var(--critico);
+            display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border: 1px solid var(--cor-alerta);
+            border-left: 5px solid var(--cor-alerta); background: color-mix(in srgb, var(--cor-alerta) 10%, var(--cartao));
+            padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; }
+  .alerta.atencao { --cor-alerta: var(--atencao); }
+  .alerta[hidden] { display: none; }
+  .alerta > .ico { width: 24px; height: 24px; color: var(--cor-alerta); }
+  .alerta div { flex: 1 1 320px; }
+  .alerta small { display: block; color: var(--texto-2); font-size: 13px; margin-top: 2px; }
+  .alerta button { font-weight: 600; color: var(--texto); background: var(--cartao);
+                   border: 1px solid var(--cor-alerta); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  .ponto { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #fff;
+           background: var(--critico); border-radius: 999px; padding: 1px 8px; }
+  .ponto.atencao { background: var(--atencao); color: #1d1c18; }
+  .ponto[hidden] { display: none; }
+
+  /* tabelas: numero alinhado a direita (cabecalho junto), motivo quebra linha em vez de sumir */
+  .tabela { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linha); white-space: nowrap; vertical-align: top; }
+  th { color: var(--texto-2); font-weight: 600; background: var(--pagina); white-space: normal; vertical-align: bottom; }
+  th.n, td.n { text-align: right; }
+  td.motivo { white-space: normal; min-width: 320px; }
+
+  /* formulario de registro de praga */
+  .formulario { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .formulario label { display: grid; gap: 4px; font-size: 14px; color: var(--texto-2); }
+  .formulario .largo { flex: 1 1 240px; }
+  .formulario input, .formulario select { font: inherit; color: var(--texto); background: var(--cartao);
+                      border: 1px solid var(--eixo); border-radius: 6px; padding: 6px 10px; }
+  .formulario input:focus, .formulario select:focus { outline: 2px solid var(--primaria-fundo); border-color: var(--primaria); }
+  .formulario input[type=number] { width: 140px; }
+  .formulario small { color: var(--apagado); font-size: 12px; }
+  .fixos { flex-basis: 100%; margin: 0; color: var(--texto-2); font-size: 14px; }
+  .fixos strong { color: var(--texto); }
+  .formulario button { font-weight: 600; color: #fff; background: var(--primaria); border: 0;
+                       border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+  #tabela-campo { margin-top: 14px; }
+
+  /* previsao do risco de praga: um quadro por dia, de amanha a daqui a 7 dias */
+  .tira { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+  .dia-prev { border: 1px solid var(--borda); border-radius: 8px; padding: 12px; display: flex; flex-direction: column;
+              align-items: flex-start; gap: 6px; }
+  .dia-prev .data { color: var(--texto-2); font-size: 14px; }
+  .dia-prev .chance { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .dia-prev .chance.bom { color: var(--bom); font-weight: 600; } .dia-prev .chance.atencao { color: var(--atencao); font-weight: 600; }
+  .dia-prev .chance.critico { color: var(--critico); font-weight: 600; }
+  .dia-prev .faixa { color: var(--apagado); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .aviso-prev { margin: 14px 0 0; font-weight: 600; }
+  .aviso-prev:empty { display: none; }
+  @media (max-width: 1180px) { .tira { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 820px) { .tira { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ---------- menu recolhido (computador) e menu gaveta (celular) */
+  body.menu-alternado .menu { width: 72px; }
+  body.menu-alternado .logo span, body.menu-alternado .item .nome, body.menu-alternado .item .ponto,
+  body.menu-alternado .subitens, body.menu-alternado .rodape-menu { display: none; }
+  body.menu-alternado .item, body.menu-alternado .logo { padding: 0 24px; }
+  @media (max-width: 1180px) {
+    .kpis, .kpis.tres { grid-template-columns: 1fr 1fr; }
+    .divisao { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .menu { position: fixed; z-index: 10; left: 0; transform: translateX(-100%); transition: transform 0.2s; }
+    body.menu-alternado .menu { width: 240px; transform: none; }
+    body.menu-alternado .logo span, body.menu-alternado .item .nome, body.menu-alternado .subitens:not([hidden]),
+    body.menu-alternado .rodape-menu { display: revert; }
+    body.menu-alternado .item .ponto:not([hidden]) { display: revert; }
+    .barra { padding: 0 12px; }
+    .gerado, .estacao span:last-child { display: none; }
+    main { padding: 16px; }
+    .kpis, .kpis.tres { grid-template-columns: 1fr; }
+    .abas-cartao, .divisao, .cartao-topo, .cartao-corpo { padding-left: 16px; padding-right: 16px; }
+    .periodos { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<!-- icones desenhados em svg, usados com <use href="#nome"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folha" viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/></symbol>
+  <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+  <symbol id="i-inseto" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="4.5" ry="6"/><path d="M12 8V20"/><path d="M9.5 8.5 8 6m6.5 2.5L16 6"/><path d="M7.5 12H4m16 0h-3.5M7.5 16 4.5 18m15 0-3-2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3v.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-antena" viewBox="0 0 24 24"><path d="M12 13v8"/><circle cx="12" cy="11" r="2"/><path d="M8.5 7.5a5 5 0 0 0 0 7m7-7a5 5 0 0 1 0 7"/><path d="M5.6 4.6a9 9 0 0 0 0 12.8m12.8-12.8a9 9 0 0 1 0 12.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9.5v.01"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- menu lateral: duas paginas (irrigacao e pragas) e atalhos para as partes de cada uma -->
+  <aside class="menu" id="menu">
+    <div class="logo"><svg class="ico"><use href="#i-folha"/></svg><span>Agro<b>Sense</b></span></div>
+    <nav class="itens" aria-label="Menu">
+      <a class="item" href="#rega" data-aba="rega"><svg class="ico"><use href="#i-gota"/></svg>
+        <span class="nome">Irrigação</span><span class="ponto" id="ponto-rega" hidden></span></a>
+      <div class="subitens" data-de="rega">
+        <a href="#rega" data-aba="rega" data-alvo="parte-recomendacao">Recomendação</a>
+        <a href="#rega" data-aba="rega" data-alvo="parte-solo-clima">Solo e clima</a>
+        <a href="#rega" data-aba="rega" data-alvo="parte-avaliacoes">Últimas avaliações</a>
+      </div>
+      <a class="item" href="#praga" data-aba="praga"><svg class="ico"><use href="#i-inseto"/></svg>
+        <span class="nome">Pragas</span><span class="ponto" id="ponto-praga" hidden>alerta</span></a>
+      <div class="subitens" data-de="praga">
+        <a href="#praga" data-aba="praga" data-alvo="parte-risco">Risco e modelo</a>
+        <a href="#praga" data-aba="praga" data-alvo="parte-previsao">Previsão</a>
+        <a href="#praga" data-aba="praga" data-alvo="parte-registro">Registrar praga</a>
+      </div>
+    </nav>
+    <p class="rodape-menu" id="rodape-menu"></p>
+  </aside>
+
+  <div class="corpo">
+    <header class="barra">
+      <button class="icone" id="botao-menu" aria-label="Abrir ou recolher o menu"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <span class="titulo-pagina" id="titulo-pagina"></span>
+      <span class="gerado" id="gerado"></span>
+      <div class="direita">
+        <div class="sino-caixa">
+          <button class="icone" id="botao-sino" aria-label="Alertas" aria-expanded="false">
+            <svg class="ico"><use href="#i-sino"/></svg><span class="contador" id="contador" hidden></span></button>
+          <div class="lista-alertas" id="lista-alertas" hidden></div>
+        </div>
+        <div class="estacao"><span class="avatar"><svg class="ico"><use href="#i-antena"/></svg></span>
+          <span><strong>HYD01</strong><small>Hayden, Colorado</small></span></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="alerta atencao" id="alerta-dados" role="alert" hidden><svg class="ico"><use href="#i-alerta"/></svg>
+        <div><strong>Dados desatualizados.</strong> <span id="alerta-dados-texto"></span></div>
+      </div>
+      <div class="alerta" id="alerta-rega" role="alert" hidden><svg class="ico"><use href="#i-gota"/></svg>
+        <div><strong id="alerta-rega-titulo"></strong> <span id="alerta-rega-texto"></span>
+          <small id="alerta-rega-quando"></small></div>
+        <button id="alerta-rega-ver">Ver recomendação</button>
+      </div>
+      <div class="alerta" id="alerta-praga" role="alert" hidden><svg class="ico"><use href="#i-inseto"/></svg>
+        <div><strong>Alerta de praga.</strong> <span id="alerta-texto"></span></div>
+        <button id="alerta-ver">Ver Pragas</button>
+      </div>
+
+      <!-- ===================================================== irrigacao -->
+      <section id="aba-rega" hidden>
+        <div class="kpis" id="parte-recomendacao">
+          <div class="kpi">
+            <div class="kpi-topo"><span>Recomendação de rega</span>
+              <span class="info" title="Decisão da última avaliação da regra (procedure avaliar_rega), gravada na tabela avaliacao."><svg class="ico"><use href="#i-info"/></svg></span></div>
+            <div class="kpi-valor" id="kpi-rega"></div>
+            <div class="kpi-meio" id="kpi-rega-meio"></div>
+            <div class="kpi-rodape" id="kpi-rega-rodape"></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-topo"><span>Umidade do perfil</span>
+              <span class="info" title="Média dos 2 sensores (4 e 24 polegadas), suavizada pela média das 3 últimas horas. A curva mostra os últimos 3 dias."><svg class="ico"><use href="#i-info"/></svg></span></div>
+            <div class="kpi-valor" id="kpi-umidade"></div>
+            <div class="kpi-meio"><div class="mini"><canvas id="g-mini-umidade"></canvas></div></div>
+            <div class="kpi-rodape" id="kpi-umidade-rodape"></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-topo"><span id="kpi-chuva-titulo">Chuva prevista</span>
+              <span class="info" id="kpi-chuva-info" title="Mediana dos cenários do modelo GEFS. Cada barra é um cenário."><svg class="ico"><use href="#i-info"/></svg></span></div>
+            <div class="kpi-valor" id="kpi-chuva"></div>
+            <div class="kpi-meio"><div class="mini"><canvas id="g-mini-chuva"></canvas></div></div>
+            <div class="kpi-rodape" id="kpi-chuva-rodape"></div>
+          </div>
+          <div class="kpi centro">
+            <div class="kpi-topo" id="kpi-prazo-titulo"></div>
+            <div class="kpi-valor" id="kpi-prazo"></div>
+            <div class="detalhe" id="kpi-prazo-detalhe"></div>
+            <div class="barra-progresso" title="Caminho até o gatilho de rega"><div id="rega-barra"></div></div>
+            <div class="nota" id="rega-barra-texto"></div>
+          </div>
+        </div>
+
+        <div class="cartao">
+          <div class="cartao-topo"><h3>Decisão de rega</h3><p class="sub" id="rega-motivo"></p></div>
+          <div class="divisao">
+            <div>
+              <h4 id="prev-titulo">Cenários de chuva</h4>
+              <div class="grafico"><canvas id="g-cenarios"></canvas></div>
+              <p class="nota" id="prev-nota"></p>
+              <p class="nota" id="prev-conferencia"></p>
+            </div>
+            <div>
+              <h4>Por que esta decisão</h4>
+              <p class="conclusao" id="rega-conclusao"></p>
+              <ol class="ranking porque" id="rega-porque"></ol>
+              <details class="detalhes">
+                <summary>Detalhes do cálculo (mm de água no perfil)</summary>
+                <ol class="ranking" id="rega-calculo"></ol>
+                <p class="nota" id="rega-formula"></p>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao" id="parte-solo-clima">
+          <div class="abas-cartao">
+            <div class="abas" role="tablist" id="abas-sc">
+              <button role="tab" data-grafico="perfil">Umidade do perfil</button>
+              <button role="tab" data-grafico="sensores">Sensores</button>
+              <button role="tab" data-grafico="temperatura">Temperatura do ar</button>
+            </div>
+            <div class="periodos" id="clima-filtros">
+              <button data-dias="30">30 dias</button><button data-dias="90">90 dias</button>
+              <button data-dias="365">1 ano</button><button data-dias="1825">5 anos</button><button data-dias="0">tudo</button>
+            </div>
+            <div class="intervalo"><span id="intervalo-inicio"></span><span>~</span><span id="intervalo-fim"></span>
+              <svg class="ico"><use href="#i-calendario"/></svg></div>
+          </div>
+          <div class="divisao">
+            <div>
+              <h4 id="sc-titulo"></h4>
+              <div class="grafico"><canvas id="g-solo-clima"></canvas></div>
+              <p class="nota" id="sc-nota"></p>
+            </div>
+            <div>
+              <h4 id="sc-lado-titulo"></h4>
+              <ol class="ranking" id="sc-lado"></ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao" id="parte-avaliacoes">
+          <div class="cartao-topo"><h3>Últimas avaliações</h3>
+            <p class="sub">As 10 mais recentes, com o motivo como a procedure gravou; o histórico inteiro fica na tabela avaliacao.</p></div>
+          <div class="cartao-corpo">
+            <div class="tabela" id="tabela-avaliacoes"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===================================================== pragas -->
+      <section id="aba-praga" hidden>
+        <div class="kpis tres" id="parte-risco">
+          <div class="kpi">
+            <div class="kpi-topo"><span id="kpi-risco-titulo"></span>
+              <span class="info" title="Chance de achar praga na amostra no dia seguinte ao último clima do banco. Usa só o clima medido pela estação. Estimado a partir das visitas em que se contou a fase larva (dados simulados)."><svg class="ico"><use href="#i-info"/></svg></span></div>
+            <div class="kpi-valor" id="kpi-risco"></div>
+            <div class="kpi-meio" id="kpi-risco-meio"></div>
+            <div class="kpi-rodape" id="kpi-risco-rodape"></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-topo"><span>Graus-dia acumulados no ano</span>
+              <span class="info" title="Soma do calor útil para o inseto desde 1º de janeiro, base 48 °F (8,9 °C). É a variável que mais pesa no modelo."><svg class="ico"><use href="#i-info"/></svg></span></div>
+            <div class="kpi-valor" id="kpi-dd"></div>
+            <div class="kpi-meio"><div class="mini"><canvas id="g-mini-risco"></canvas></div></div>
+            <div class="kpi-rodape">base 48 °F (8,9 °C)<small>curva: ajuste do modelo no ano</small></div>
+          </div>
+          <div class="kpi centro">
+            <div class="kpi-topo">Treinado em</div>
+            <div class="kpi-valor" id="kpi-treino"></div>
+            <div class="detalhe" id="kpi-treino-detalhe"></div>
+          </div>
+        </div>
+        <p class="legenda">Faixas de risco:
+          <span class="selo bom">baixo</span> abaixo de 20%
+          <span class="selo atencao">médio</span> de 20% a 50%
+          <span class="selo critico">alto</span> a partir de 50%</p>
+        <p class="nota" id="legenda-alerta"></p>
+
+        <div class="cartao" id="parte-previsao">
+          <div class="cartao-topo">
+            <h3>Previsão do risco nos próximos 7 dias</h3>
+            <span class="info" title="Mesmo modelo e mesmas 6 variáveis do risco de hoje, com o clima previsto (GEFS, Open-Meteo) nos dias que a estação ainda não mediu. Número grande: mediana dos cenários; embaixo, o menor e o maior. A previsão do clima tem erro, e erra mais quanto mais distante o dia. A ETo da previsão vem do modelo meteorológico (FAO-56); a da estação é medida, então há uma pequena diferença de origem."><svg class="ico"><use href="#i-info"/></svg></span>
+          </div>
+          <div class="cartao-corpo">
+            <p class="sub" id="prev-praga-sub"></p>
+            <div class="tira" id="tira-praga"></div>
+            <p class="aviso-prev" id="prev-praga-aviso"></p>
+          </div>
+        </div>
+
+        <div class="cartao">
+          <div class="abas-cartao">
+            <div class="abas" role="tablist" id="abas-praga">
+              <button role="tab" data-praga="risco">Ajuste do modelo</button>
+              <button role="tab" data-praga="contagem">Pragas contadas</button>
+            </div>
+            <div class="intervalo" style="margin-left:auto"><label for="praga-ano">Ano</label> <select id="praga-ano"></select>
+              <svg class="ico"><use href="#i-calendario"/></svg></div>
+          </div>
+          <div class="divisao">
+            <div>
+              <h4 id="praga-titulo"></h4>
+              <div class="grafico"><canvas id="g-praga"></canvas></div>
+              <p class="nota" id="praga-nota"></p>
+            </div>
+            <div>
+              <h4>O que mais influencia o modelo</h4>
+              <ol class="ranking" id="praga-peso"></ol>
+              <p class="nota">Quanto cada variável ajudou a separar visitas com e sem praga, somando os cortes das 100
+              árvores da floresta (o total dá 100%). Não é um gatilho: cada árvore corta num valor diferente.
+              Com dados simulados, isto reflete a regra de graus-dia que gerou os dados.</p>
+              <p class="nota" id="praga-origem"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao" id="parte-registro">
+          <div class="cartao-topo"><h3>Registrar praga de uma visita de campo</h3></div>
+          <div class="cartao-corpo">
+            <p class="texto">Cada visita fica gravada no banco com origem "campo", separada dos dados simulados, e vira
+            histórico. Fases diferentes no mesmo dia ficam em linhas separadas; registrar de novo o mesmo dia e a mesma
+            fase atualiza a contagem e a nota. Por enquanto o modelo treina só com os dados simulados da fase larva,
+            para não misturar as duas origens.</p>
+            <form id="form-larva" class="formulario" novalidate>
+              <p class="fixos" id="form-fixos"></p>
+              <label>Data da visita <input type="date" name="data" required></label>
+              <label>Fase <select name="fase">
+                  <option value="ovo">ovo</option>
+                  <option value="larva" selected>larva</option>
+                  <option value="pupa">pupa</option>
+                  <option value="adulto">adulto</option>
+                </select></label>
+              <label>Quantidade na amostra <small>0 = visitei e não encontrei praga</small>
+                <input type="number" name="quantidade" min="0" step="1" required></label>
+              <label class="largo">Nota (opcional)
+                <input type="text" name="nota" maxlength="200" placeholder="método, talhão, observação"></label>
+              <button type="submit">Registrar</button>
+            </form>
+            <p class="nota" id="form-status"></p>
+            <div class="tabela" id="tabela-campo"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const dados = __DADOS__;
+
+// ------------------------------------------------------------ ajudantes
+const $ = (id) => document.getElementById(id);
+const cor = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+const num = (v, casas = 1) => v === null || v === undefined ? "—" : v.toLocaleString("pt-BR",
+  { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const pct = (v) => Math.round(v * 100) + "%";
+const soma = (lista) => lista.reduce((a, v) => a + (v ?? 0), 0);
+const media = (lista) => { const ok = lista.filter((v) => v !== null); return ok.length ? soma(ok) / ok.length : null; };
+const mediana = (lista) => { const o = [...lista].sort((a, b) => a - b), m = (o.length - 1) / 2;
+                             return (o[Math.floor(m)] + o[Math.ceil(m)]) / 2; };
+const duracao = (h) => h < 48 ? `${num(h, 0)} h` : `${num(h, 0)} h (uns ${Math.round(h / 24)} dias)`;
+
+// o banco guarda codigos sem acento ("nao regar", "umido"): aqui so muda o que aparece na tela
+const rotulos = { "nao regar": "Não regar", "umido": "Úmido" };
+const rotulo = (texto) => rotulos[texto] || texto.charAt(0).toUpperCase() + texto.slice(1);
+
+// etiqueta de estado: a cor vem do css (classe bom, atencao, critico ou neutro) e sempre tem texto junto
+function estado(texto, nivel) {
+  const span = document.createElement("span");
+  span.className = "selo " + nivel;
+  span.textContent = texto;
+  return span;
+}
+
+// valor grande de um cartao de numero, com a cor do estado quando tiver
+function valor(id, texto, nivel = "") {
+  $(id).textContent = texto;
+  $(id).className = "kpi-valor " + nivel;
+}
+
+// linhas "rotulo  valor" do meio de um cartao de numero
+function linhas(id, itens) {
+  $(id).replaceChildren(...itens.map(([r, v]) => {
+    const div = document.createElement("div"); div.className = "kpi-linha";
+    const s = document.createElement("span"); s.textContent = r;
+    const b = document.createElement("strong"); b.textContent = v;
+    div.append(s, b);
+    return div;
+  }));
+}
+
+// lista numerada (ranking): [nome, valor, fracao para a barrinha (opcional)]
+function ranking(id, itens) {
+  $(id).replaceChildren(...itens.map(([nome, v, fracao]) => {
+    const li = document.createElement("li");
+    const n = document.createElement("span"); n.className = "nome"; n.textContent = nome;
+    const s = document.createElement("span"); s.className = "valor"; s.textContent = v;
+    li.append(n, s);
+    if (fracao !== undefined) {
+      const trilho = document.createElement("div"); trilho.className = "trilho";
+      const barraTrilho = document.createElement("div"); barraTrilho.style.width = fracao * 100 + "%";
+      trilho.append(barraTrilho); li.append(trilho);
+    }
+    return li;
+  }));
+}
+
+// cada grafico e refeito quando a pagina abre, a aba muda ou o tema muda
+const graficos = {};
+function grafico(id, tipo, labels, series, extras = {}) {
+  if (graficos[id]) graficos[id].destroy();
+  Chart.defaults.color = cor("--texto-2");
+  Chart.defaults.font.family = '"Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif';
+  graficos[id] = new Chart($(id), {
+    type: tipo,
+    data: { labels, datasets: series },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "index", intersect: false },   // um tooltip com todas as series do ponto
+      // legenda imita a marca: traco para linha, quadrado para barra
+      plugins: { legend: { display: series.length > 1, labels: { boxWidth: 14, boxHeight: tipo === "bar" ? 10 : 2 } },
+                 tooltip: { ...(extras.tooltip || {}) } },
+      scales: {
+        x: { grid: { display: false }, border: { color: cor("--eixo") },
+             ticks: { maxTicksLimit: 8, maxRotation: 0, autoSkip: true, autoSkipPadding: 16 }, ...(extras.x || {}) },
+        y: { grid: { color: cor("--grade") }, border: { display: false }, ...(extras.y || {}) },
+      },
+      elements: { point: { radius: 0, hoverRadius: 4 }, line: { borderWidth: 2 },
+                  bar: { borderRadius: 2, borderSkipped: "start" } },
+    },
+  });
+}
+// grafico pequeno dos cartoes de numero: sem eixo, sem legenda, sem tooltip
+function mini(id, tipo, labels, series, y = {}) {
+  if (graficos[id]) graficos[id].destroy();
+  graficos[id] = new Chart($(id), {
+    type: tipo, data: { labels, datasets: series },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+               plugins: { legend: { display: false }, tooltip: { enabled: false } },
+               scales: { x: { display: false }, y: { display: false, ...y } },
+               elements: { point: { radius: 0 }, line: { borderWidth: 2, tension: 0.35 }, bar: { borderRadius: 2 } } },
+  });
+}
+const linha = (rotuloSerie, valores, variavel, extra = {}) =>
+  ({ label: rotuloSerie, data: valores, borderColor: cor(variavel), backgroundColor: cor(variavel), ...extra });
+const barra = (rotuloSerie, valores, variavel) =>
+  ({ label: rotuloSerie, data: valores, backgroundColor: cor(variavel), maxBarThickness: 32 });
+const tracejada = { borderDash: [6, 4], borderWidth: 1.5 };
+
+// ------------------------------------------------------------ irrigacao: regra de rega
+const par = dados.parametro;
+// chuva aproximada que leva o solo de volta ao estado saudavel (deplecao abaixo do gatilho), igual ao texto da
+// procedure: (deplecao + eto 24 h - gatilho) / fator + chuva minima. nao precisa repor toda a deplecao.
+// e o "cerca de" do motivo: a regra confere hora a hora, e a chuva que chega mais tarde precisa ser maior
+const chuvaPrecisa = (a) => Math.max((a.deplecao_mm + a.eto_24h_mm - a.gatilho_mm) / par.fator_chuva_efetiva +
+                                     par.chuva_minima_mm, par.chuva_minima_mm);
+const efetiva = (chuva) => Math.max(chuva - par.chuva_minima_mm, 0) * par.fator_chuva_efetiva;
+// a previsao so entra na decisao com o solo entre o gatilho e o nivel critico (como na procedure)
+const usaPrevisao = (a) => a.deplecao_mm >= a.gatilho_mm && a.folga_mm > 0;
+// a regra so conta a chuva que chega a tempo: ate o nivel critico ou o fim da janela, o que vier antes
+// (sem evaporacao medida nao ha prazo: vale a janela inteira). p.hora: 1 = primeira hora da janela
+const limiteHoras = (a, p) => a.horas_ate_critico === null ? p.horas : Math.min(p.horas, a.horas_ate_critico);
+const chuvaATempo = (a, p, i) => soma(p.chuva_hora[i].filter((v, k) => p.hora[k] <= limiteHoras(a, p)));
+// um cenario cobre se, em alguma hora ate o limite, deplecao + evaporacao ate ali - chuva efetiva acumulada
+// fica abaixo do gatilho: a mesma conta da procedure (a efetiva nao passa da deplecao; 6 casas, como no banco)
+function cenarioCobre(a, p, i) {
+  const ritmo = Math.round(a.eto_24h_mm / 24 * 1e6) / 1e6;
+  let acumulada = 0;
+  return p.hora.some((h, k) => {
+    acumulada += p.chuva_hora[i][k] ?? 0;
+    const depois = a.deplecao_mm + ritmo * h - Math.min(efetiva(acumulada), a.deplecao_mm);
+    return h <= limiteHoras(a, p) && Math.round(depois * 1e6) / 1e6 < a.gatilho_mm;
+  });
+}
+// cor de cada cenario (true = traz chuva suficiente a tempo), so quando a previsao entra na decisao e a conta
+// da o mesmo numero que a avaliacao gravou (cenarios_cobrem); senao null e o grafico fica numa cor so
+function cobertura(a, p) {
+  if (!a || !p || !usaPrevisao(a)) return null;
+  const lista = p.chuva_hora.map((_, i) => cenarioCobre(a, p, i));
+  return lista.length === a.cenarios_total && lista.filter(Boolean).length === a.cenarios_cobrem ? lista : null;
+}
+const coresCobertura = [["traz chuva suficiente a tempo", "--agua", true],
+                        ["não traz chuva suficiente a tempo", "--atencao", false]];
+const nivelRega = (recomendacao) => ({ regar: "critico", aguardar: "atencao" })[recomendacao] || "bom";
+// umidade (m3/m3) em que o solo chega a uma fracao da agua util gasta: so para mostrar o limite na tela
+const umidadeEm = (fracao) => par.capacidade_campo - fracao * (par.capacidade_campo - par.ponto_murcha);
+const projecao = "projeção no ritmo atual da evaporação, sem chuva";
+
+// quanto falta: ate o gatilho (nao regar) ou ate o nivel critico (regar/aguardar), no ritmo da eto.
+// mesma conta e mesmo arredondamento da procedure, para o painel e o motivo mostrarem os mesmos numeros.
+// acima de 7 dias (168 h) mostra "mais de 7 dias", como a procedure: o tempo muda antes disso
+const prazoMaximo = 168;
+function prazo(a) {
+  const ritmo = Math.round(a.eto_24h_mm / 24 * 1e6) / 1e6;   // mm de agua que o solo perde por hora (6 casas, como a procedure)
+  const eto = `ETo de ${num(a.eto_24h_mm, 2)} mm nas últimas 24 h`;
+  // devolve [titulo do cartao, valor grande, detalhe do cartao, frase do passo "quando chega" do "por que"]
+  const horas = (titulo, h) => {
+    if (h === null) return [titulo, "—", "sem evaporação medida, o solo não está secando",
+                            `sem evaporação medida, o solo não está secando; ${eto}`];
+    if (h > prazoMaximo) return [titulo, "mais de 7 dias", projecao, `só depois de mais de 7 dias; ${projecao}; ${eto}`];
+    const dias = `${num(h / 24, 1)} ${h / 24 <= 1 ? "dia" : "dias"}`;
+    return [titulo, `${num(h, 0)} h`, `${dias}; ${projecao}`, `em cerca de ${num(h, 0)} h (${dias}); ${projecao}; ${eto}`];
+  };
+  if (a.deplecao_mm < a.gatilho_mm)   // horas com 1 casa, como a procedure guarda antes de escrever o motivo
+    return horas("Até o gatilho de rega",
+                 ritmo > 0 ? Math.round((a.gatilho_mm - a.deplecao_mm) / ritmo * 10) / 10 : null);
+  if (a.folga_mm <= 0) return ["Nível crítico", "passou", "o solo já passou do nível crítico",
+                               "o solo já passou do nível crítico"];
+  return horas("Até o nível crítico", a.horas_ate_critico);
+}
+
+// margem ate o gatilho em mm de agua (a necessidade do solo, nao a deplecao)
+function margem(a) {
+  if (a.deplecao_mm < a.gatilho_mm) return `faltam ~${num(a.gatilho_mm - a.deplecao_mm)} mm de água até o gatilho`;
+  if (a.folga_mm > 0) return `passou do gatilho; faltam ~${num(a.folga_mm)} mm até o nível crítico`;
+  return `passou do nível crítico em ~${num(-a.folga_mm)} mm de água`;
+}
+
+function desenharRega() {
+  const a = dados.avaliacoes[0], s = dados.solo, p = dados.previsao;
+  desenharAvaliacoes();
+  if (!a) { valor("kpi-rega", "Sem avaliação"); $("rega-motivo").textContent = "Nenhuma avaliação gravada ainda."; return; }
+
+  // cartao 1: a recomendacao e a necessidade do solo (estado e margem ate o gatilho); os mm ficam nos detalhes
+  valor("kpi-rega", rotulo(a.recomendacao), nivelRega(a.recomendacao));
+  linhas("kpi-rega-meio", [["Solo", rotulo(a.estado)], ["Umidade", `${num(a.umidade_perfil, 3)} m³/m³`],
+                           ["Gatilho", `${num(umidadeEm(par.fracao_gatilho), 3)} m³/m³`]]);
+  $("kpi-rega-rodape").textContent = margem(a);
+
+  // cartao 2: umidade, com a curva dos ultimos 3 dias (72 horas)
+  valor("kpi-umidade", `${num(a.umidade_perfil, 3)} m³/m³`);
+  mini("g-mini-umidade", "line", s.horario.slice(-72),
+       [{ data: s.suavizado.slice(-72), borderColor: cor("--agua"), backgroundColor: cor("--agua") + "33", fill: "start" }]);
+  $("kpi-umidade-rodape").textContent = `Gatilho em ${num(umidadeEm(par.fracao_gatilho), 3)} m³/m³`;
+
+  // cartao 3: chuva prevista na janela da previsao (horas_janela), uma barrinha por cenario com o total da janela;
+  // a cor diz se o cenario traz chuva suficiente a tempo (a mesma do grafico grande)
+  if (p) {
+    const usa = usaPrevisao(a), med = mediana(p.total), precisa = chuvaPrecisa(a), cob = cobertura(a, p);
+    $("kpi-chuva-titulo").textContent = `Chuva prevista em ${p.horas} h`;
+    $("kpi-chuva-info").title = `Mediana da chuva dos cenários do modelo GEFS nas próximas ${p.horas} h. Cada barra é ` +
+      "um cenário; quando a previsão entra na decisão, azul = traz chuva suficiente a tempo (antes do nível crítico) " +
+      "para levar o solo de volta ao estado saudável (adequado ou melhor) e amarelo = não traz.";
+    valor("kpi-chuva", `${num(med)} mm`);
+    mini("g-mini-chuva", "bar", p.cenarios,
+         [{ data: p.total, backgroundColor: p.total.map((v, i) => cor(cob && !cob[i] ? "--atencao" : "--agua")) }],
+         { beginAtZero: true });
+    // cheio, umido e adequado: nao precisa irrigar; seco: aguardar ou regar; muito seco (passou do critico): regar.
+    // no regar, mostra quanto de chuva ainda faltaria (necessaria menos a mediana)
+    let rodape;
+    if (a.deplecao_mm < a.gatilho_mm) rodape = "Não precisa irrigar agora";
+    else if (a.folga_mm <= 0) rodape = "Regar agora: já passou do nível crítico" +
+                  (med < precisa ? ` (faltariam ~${num(precisa - med)} mm de chuva na mediana)` : " (não dá tempo de esperar a chuva)");
+    else if (a.recomendacao === "aguardar") rodape = `Dá para aguardar: bastam ~${num(precisa)} mm`;
+    else rodape = `Regar: para aguardar seriam ${num(precisa)} mm` +
+                  (med < precisa ? ` (faltam ~${num(precisa - med)} mm na mediana)` : " (não chegam a tempo)");
+    const faixa = document.createElement("small");   // o numero grande e a mediana: aqui vai a faixa dos cenarios
+    faixa.textContent = `mediana dos ${p.total.length} cenários (mínimo ${num(Math.min(...p.total))}, máximo ` +
+                        `${num(Math.max(...p.total))} mm)` + (usa ? "" : "; informativa, fora desta decisão");
+    $("kpi-chuva-rodape").replaceChildren(rodape, faixa);
+  }
+
+  // cartao 4: quanto falta, com a barra do caminho ate o gatilho
+  const [titulo, quanto, detalhe] = prazo(a);
+  $("kpi-prazo-titulo").textContent = titulo;
+  valor("kpi-prazo", quanto);
+  $("kpi-prazo-detalhe").textContent = detalhe;
+  const gasto = a.deplecao_mm / a.gatilho_mm;
+  $("rega-barra").style.width = Math.min(gasto, 1) * 100 + "%";
+  // o degrade (verde -> amarelo -> vermelho) ocupa a barra cheia, nao so a parte pintada
+  $("rega-barra").style.backgroundSize = (100 / Math.max(Math.min(gasto, 1), 0.01)) + "% 100%";
+  $("rega-barra-texto").textContent = gasto >= 1 ? "já chegou ao gatilho de rega"
+                                                 : `${Math.round(gasto * 100)}% do caminho até o gatilho`;
+
+  $("rega-motivo").textContent = `Avaliado em ${a.avaliado_em} UTC pela procedure avaliar_rega.`;
+  desenharPorque(a);
+  desenharCenarios();
+  desenharSoloClima();
+}
+
+// ultimas avaliacoes: horario, recomendacao e motivo, como a procedure gravou (motivo antigo fica como esta)
+function desenharAvaliacoes() {
+  const lista = dados.avaliacoes;
+  if (!lista.length) { $("tabela-avaliacoes").textContent = "Nenhuma avaliação gravada ainda."; return; }
+  const tabela = document.createElement("table");
+  const cabeca = tabela.createTHead().insertRow();
+  for (const t of ["Horário (UTC)", "Recomendação", "Motivo"]) {
+    const th = document.createElement("th"); th.textContent = t;
+    cabeca.append(th);
+  }
+  const corpo = tabela.createTBody();
+  for (const a of lista) {
+    const tr = corpo.insertRow();
+    tr.insertCell().textContent = a.avaliado_em;
+    tr.insertCell().append(estado(rotulo(a.recomendacao), nivelRega(a.recomendacao)));
+    const td = tr.insertCell(); td.textContent = a.motivo; td.className = "motivo";
+  }
+  $("tabela-avaliacoes").replaceChildren(tabela);
+}
+
+// o texto do "por que" e o motivo gravado pela procedure (visao de longo prazo); aqui nada da regra e recalculado.
+// abaixo dele, os passos em termos de necessidade do solo, com os numeros da ultima avaliacao
+function desenharPorque(a) {
+  const p = dados.previsao;
+  const chegou = a.deplecao_mm >= a.gatilho_mm, passou = a.folga_mm <= 0;
+  const cobre = a.cenarios_total > 0 && a.cenarios_cobrem / a.cenarios_total >= par.corte_cenarios;
+  const resposta = (sim, nivelSim, nivelNao) => sim ? ["Sim", nivelSim] : ["Não", nivelNao];
+  const solo = `solo ${rotulo(a.estado).toLowerCase()}`;
+  const [, , , quando] = prazo(a);
+
+  $("rega-conclusao").textContent = rotulo(a.motivo) + ".";
+  $("rega-conclusao").className = "conclusao " + nivelRega(a.recomendacao);
+
+  const itens = [
+    ["O solo chegou ao gatilho?",
+     `${solo}: umidade ${num(a.umidade_perfil, 3)} m³/m³, gatilho em ${num(umidadeEm(par.fracao_gatilho), 3)}; ` + margem(a),
+     resposta(chegou, "atencao", "bom")],
+    ["Já passou do nível crítico?",
+     `o nível crítico é ${num(umidadeEm(par.fracao_critica), 3)} m³/m³ (${pct(par.fracao_critica)} da água útil gasta)`,
+     resposta(passou, "critico", "bom")],
+    [chegou ? "Quando chega ao nível crítico?" : "Quando chega ao gatilho?",
+     quando,
+     null],
+  ];
+  // passo 4 so com o solo no gatilho e antes do nivel critico: fora disso a previsao nao entra na decisao
+  if (usaPrevisao(a)) itens.push(
+    ["Que chuva leva o solo ao estado saudável, e quantos cenários trazem a tempo?",
+     `~${num(chuvaPrecisa(a))} mm (o solo volta para abaixo do gatilho, adequado ou melhor); ` +
+       (p && a.cenarios_total ? `${a.cenarios_cobrem} de ${a.cenarios_total} cenários (${pct(a.cenarios_cobrem / a.cenarios_total)}) ` +
+          `trazem essa chuva a tempo, nas próximas ${p.horas} h, e a regra pede ${pct(par.corte_cenarios)}` : "nenhuma previsão gravada"),
+     p ? resposta(cobre, "bom", "atencao") : null]);
+
+  $("rega-porque").replaceChildren(...itens.map(([pergunta, texto, sim]) => {
+    const li = document.createElement("li");
+    const q = document.createElement("span"); q.className = "pergunta"; q.textContent = pergunta;
+    const v = document.createElement("span"); v.className = "valor"; v.textContent = texto;
+    q.append(v);
+    li.append(q, sim ? estado(...sim) : document.createElement("span"));
+    return li;
+  }));
+
+  // detalhes do calculo (recolhido): os mm de agua que a procedure gravou, com a formula
+  const taw = (par.capacidade_campo - par.ponto_murcha) * par.profundidade_mm;
+  ranking("rega-calculo", [
+    ["Água útil (TAW)", `${num(taw, 2)} mm`],
+    ["Depleção (Dr), água já gasta", `${num(a.deplecao_mm, 2)} mm`],
+    [`Gatilho (${pct(par.fracao_gatilho)} da TAW)`, `${num(a.gatilho_mm, 2)} mm`],
+    [`Nível crítico (${pct(par.fracao_critica)} da TAW)`, `${num(a.deplecao_mm + a.folga_mm, 2)} mm`],
+    ["Folga até o nível crítico", `${num(a.folga_mm, 2)} mm`],
+    ["ETo das últimas 24 h", `${num(a.eto_24h_mm, 2)} mm`],
+  ]);
+  $("rega-formula").textContent = `TAW = (${num(par.capacidade_campo, 3)} − ${num(par.ponto_murcha, 3)}) × ` +
+    `${num(par.profundidade_mm, 0)} mm. Dr = (${num(par.capacidade_campo, 3)} − umidade) × ${num(par.profundidade_mm, 0)} mm, ` +
+    "nunca negativa. Folga = nível crítico − Dr. Chuva efetiva = (chuva − " + `${num(par.chuva_minima_mm, 0)} mm) × ` +
+    `${num(par.fator_chuva_efetiva, 2)}. Chuva que leva ao estado saudável = (Dr + ETo − gatilho) ÷ ` +
+    `${num(par.fator_chuva_efetiva, 2)} + ${num(par.chuva_minima_mm, 0)} mm.`;
+}
+
+// cenarios de chuva: a previsao so entra na decisao com o solo entre o gatilho e o nivel critico
+function desenharCenarios() {
+  const p = dados.previsao, c = dados.conferencia;
+  // conferencia: a ultima previsao cuja janela ja terminou (cada uma com a sua janela), contra a chuva medida na
+  // estacao nas mesmas horas
+  $("prev-conferencia").textContent = !c ? "" : `Conferência da última previsão já encerrada (janela de ${c.horas} h, ` +
+    `de ${c.inicio} a ${c.fim} UTC): prevista ${num(c.mediana)} mm na mediana (cenários de ${num(c.minimo)} a ` +
+    `${num(c.maximo)} mm); ` +
+    `medida na estação: ${c.medida === null ? "sem dado" : num(c.medida) + " mm"}` +
+    (c.horas_medidas < c.horas ? ` (só ${c.horas_medidas} de ${c.horas} h medidas).` : ".");
+  if (!p) { $("prev-nota").textContent = "Nenhuma previsão gravada ainda."; return; }
+  const a = dados.avaliacoes[0];
+  const usa = a && usaPrevisao(a);
+  const minimo = num(par.chuva_minima_mm, 0);
+  $("prev-titulo").textContent = `Cenários de chuva para as próximas ${p.horas} h` +
+    (usa ? "" : " (informativa, não usada nesta decisão)");
+
+  const nomes = p.cenarios.map((c) => "cenário " + c);
+  const eixoY = (texto) => ({ beginAtZero: true, title: { display: true, text: texto } });
+  const dica = (c) => ` chuva: ${num(c.raw)} mm · efetiva: ${num(efetiva(c.raw))} mm`;
+  const regraChuva = `A regra só aproveita o que passa de ${minimo} mm, e ${pct(par.fator_chuva_efetiva)} disso: ` +
+    `chuva efetiva = (chuva − ${minimo}) × ${num(par.fator_chuva_efetiva, 2)} (passe o mouse nas barras). O cenário 0 ` +
+    `é a rodada de controle do modelo; os outros ${p.total.length - 1} são variações dela.`;
+
+  if (!usa) {   // informativa: o total da janela inteira
+    const total = `chuva em ${p.horas} h (mm)`;
+    grafico("g-cenarios", "bar", nomes, [barra(total, p.total, "--agua")],
+      { x: { ticks: { callback: (v, i) => p.cenarios[i] } }, y: eixoY(total), tooltip: { callbacks: { label: dica } } });
+    $("prev-nota").textContent = "A previsão só entra na decisão quando a depleção chega ao gatilho e ainda não " +
+      "passou do nível crítico; agora ela aparece só para consulta. " + regraChuva;
+    return;
+  }
+
+  // a regra so conta a chuva que chega a tempo: cada barra soma a chuva do cenario ate o limite (nivel critico ou
+  // fim da janela, o que vier antes). a cor diz se o cenario cobre, na mesma conta hora a hora da procedure;
+  // as 2 series dividem a mesma coluna (stack) e a linha tracejada marca a chuva que basta (aproximada)
+  const horas = Math.min(Math.floor(limiteHoras(a, p)), p.horas), precisa = chuvaPrecisa(a), cob = cobertura(a, p);
+  const aTempo = p.total.map((_, i) => chuvaATempo(a, p, i));
+  const eixo = horas >= p.horas ? `chuva em ${p.horas} h (mm)` : `chuva nas primeiras ${horas} h (mm)`;
+  const series = cob ? coresCobertura.map(([nome, variavel, sim]) =>
+      ({ ...barra(nome, aTempo.map((v, j) => cob[j] === sim ? v : null), variavel), stack: "chuva" }))
+    .filter((s) => s.data.some((v) => v !== null))   // so as cores que aparecem entram na legenda
+    : [{ ...barra(eixo, aTempo, "--agua"), stack: "chuva" }];
+  series.push({ ...linha(`chuva que basta: ${num(precisa)} mm`, p.total.map(() => precisa), "--texto", tracejada),
+                type: "line", stack: "linha" });
+  grafico("g-cenarios", "bar", nomes, series,
+    { x: { stacked: true, ticks: { callback: (v, i) => p.cenarios[i] } }, y: { stacked: true, ...eixoY(eixo) },
+      tooltip: { filter: (c) => c.raw !== null && c.dataset.type !== "line",
+                 callbacks: { label: (c) => ` chuva a tempo: ${num(c.raw)} mm · efetiva: ${num(efetiva(c.raw))} mm · ` +
+                                            `total em ${p.horas} h: ${num(p.total[c.dataIndex])} mm` } } });
+  const ate = horas >= p.horas ? `a janela inteira de ${p.horas} h` : `as primeiras ${horas} h da janela de ` +
+    `${p.horas} h (sem chuva, o solo chega ao nível crítico em cerca de ${num(a.horas_ate_critico, 0)} h)`;
+  $("prev-nota").textContent = `Cada barra soma só a chuva que chega a tempo: ${ate}. A chuva depois disso não ` +
+    "conta (passe o mouse para ver o total da janela). " + (cob
+      ? `Azul: o cenário leva o solo de volta ao estado saudável a tempo, conferido hora a hora como na procedure; ` +
+        `são ${a.cenarios_cobrem} de ${a.cenarios_total}, como na avaliação gravada. `
+      : `A avaliação gravada conta ${a.cenarios_cobrem} de ${a.cenarios_total} cenários com chuva suficiente a tempo ` +
+        "(sem cores: a conta do painel não deu o mesmo número). ") + regraChuva;
+}
+
+// ------------------------------------------------------------ solo e clima: um cartao com 3 abas
+let graficoSC = "perfil", diasClima = 365;
+function desenharSoloClima() {
+  const s = dados.solo, c = dados.clima;
+  for (const b of document.querySelectorAll("#abas-sc button")) b.setAttribute("aria-selected", b.dataset.grafico === graficoSC);
+  $("clima-filtros").hidden = graficoSC !== "temperatura";   // o periodo so vale para o clima (o solo tem 7 dias)
+  const cc = par.capacidade_campo, pm = par.ponto_murcha;
+  const gatilho = cc - par.fracao_gatilho * (cc - pm), critico = cc - par.fracao_critica * (cc - pm);
+  const eixoUmidade = { title: { display: true, text: "umidade (m³/m³)" } };
+
+  if (graficoSC === "temperatura") {
+    const inicio = diasClima ? Math.max(0, c.data.length - diasClima) : 0;
+    const corte = (lista) => lista.slice(inicio);
+    const datas = corte(c.data);
+    for (const b of document.querySelectorAll("#clima-filtros button"))
+      b.setAttribute("aria-pressed", Number(b.dataset.dias) === diasClima);
+    $("intervalo-inicio").textContent = datas[0];
+    $("intervalo-fim").textContent = datas.at(-1);
+    $("sc-titulo").textContent = "Temperatura do ar (°C)";
+    grafico("g-solo-clima", "line", datas, [
+      linha("máxima", corte(c.temp_max), "--calor"),
+      linha("média", corte(c.temp_media), "--folha"),
+      linha("mínima", corte(c.temp_min), "--agua"),
+    ]);
+    $("sc-nota").textContent = "Dia local da estação (MST, UTC−7), dados diários da CoAgMET.";
+    $("sc-lado-titulo").textContent = "Resumo do período";
+    ranking("sc-lado", [
+      ["Dias no período", datas.length.toLocaleString("pt-BR")],
+      ["Temperatura média", `${num(media(corte(c.temp_media)))} °C`],
+      ["Chuva total", `${num(soma(corte(c.chuva)), 0)} mm`],
+      ["ETo total", `${num(soma(corte(c.eto)), 0)} mm`],
+    ]);
+    return;
+  }
+
+  $("intervalo-inicio").textContent = s.horario[0].slice(0, 10);
+  $("intervalo-fim").textContent = s.horario.at(-1).slice(0, 10);
+  if (graficoSC === "perfil") {
+    const fixo = (v) => s.horario.map(() => v);   // linha reta de referencia
+    const clara = cor("--agua") + "59";           // mesma cor, transparente
+    $("sc-titulo").textContent = "Umidade do perfil (média dos 2 sensores) e limites da regra";
+    grafico("g-solo-clima", "line", s.horario, [
+      linha("perfil, média de 3 h (usada na regra)", s.suavizado, "--agua"),
+      linha("leitura de cada hora", s.perfil, "--agua", { borderColor: clara, backgroundColor: clara, borderWidth: 1 }),
+      linha("capacidade de campo", fixo(cc), "--folha", tracejada),
+      linha("gatilho de rega", fixo(gatilho), "--atencao", tracejada),
+      linha("nível crítico", fixo(critico), "--critico", tracejada),
+      linha("ponto de murcha", fixo(pm), "--apagado", tracejada),
+    ], { y: eixoUmidade });
+    $("sc-nota").textContent = "A linha cheia é a média das 3 últimas horas, a mesma que a regra usa: o último ponto é " +
+      "o valor da recomendação. A linha clara é a leitura de cada hora. Horários em UTC.";
+  } else {
+    const nomes = Object.keys(s.sensores);   // sensor raso em azul, sensor fundo na cor de terra
+    $("sc-titulo").textContent = "Cada sensor separado";
+    grafico("g-solo-clima", "line", s.horario_sensor,
+      nomes.map((n, i) => linha(n, s.sensores[n], ["--agua", "--terra"][i])), { y: eixoUmidade });
+    $("sc-nota").textContent = "Horários em UTC. A CoAgMET informa a umidade com 2 casas decimais, então uma leitura " +
+      "pode pular 0,01 para cima e para baixo sem o solo mudar: é arredondamento, não falha.";
+  }
+  $("sc-lado-titulo").textContent = "Limites da regra (m³/m³)";
+  ranking("sc-lado", [
+    ["Capacidade de campo", num(cc, 3)],
+    ["Gatilho de rega", num(gatilho, 3)],
+    ["Nível crítico", num(critico, 3)],
+    ["Ponto de murcha", num(pm, 3)],
+    ["Agora (média de 3 h)", num(s.suavizado.at(-1), 3)],
+  ]);
+}
+for (const b of document.querySelectorAll("#abas-sc button"))
+  b.addEventListener("click", () => { graficoSC = b.dataset.grafico; desenharSoloClima(); });
+for (const b of document.querySelectorAll("#clima-filtros button"))
+  b.addEventListener("click", () => { diasClima = Number(b.dataset.dias); desenharSoloClima(); });
+
+// ------------------------------------------------------------ pragas
+const nomesFeature = { dd_acum: "graus-dia acumulados", temp_7: "temperatura 7 dias", umid_7: "umidade 7 dias",
+                       chuva_7: "chuva 7 dias", eto_7: "ETo 7 dias", dia_ano: "dia do ano" };
+// faixas de risco (as mesmas no cartao de hoje e na previsao): baixo < 20%, medio de 20% a < 50%, alto >= 50%
+const faixaRisco = (r) => r >= 0.5 ? ["alto", "critico"] : r >= 0.2 ? ["médio", "atencao"] : ["baixo", "bom"];
+let graficoPraga = "risco";
+function desenharPraga() {
+  const p = dados.praga;
+  if (!p) { valor("kpi-risco", "Sem dados", "neutro"); $("kpi-risco-titulo").textContent = "Risco de praga";
+            $("kpi-risco-rodape").textContent = `O banco ${dados.banco} não tem a praga ou o clima diário.`;
+            $("parte-previsao").hidden = true; return; }
+  const chance = p.risco.at(-1);
+  const faixa = faixaRisco(chance);
+
+  // cartao 1: risco de hoje, sempre com a chance que o modelo da; a linha "Clima de hoje" diz quando o clima sai
+  // das faixas do treino (fora do dominio)
+  $("kpi-risco-titulo").textContent = `Risco para ${p.hoje}`;
+  valor("kpi-risco", `${Math.round(chance * 100)}% · ${faixa[0]}`, faixa[1]);
+  linhas("kpi-risco-meio", [["Alerta", `a partir de ${pct(p.alerta)} (faixa alta)`],
+                            ["Clima de hoje", p.insuficiente ? "dados insuficientes"
+                                              : p.fora.length ? "fora do domínio" : "dentro das faixas do treino"]]);
+  const explica = document.createElement("small");
+  if (p.insuficiente) explica.textContent = `faltam dias de clima: ${p.hoje} é o último dia com os dados completos`;
+  $("kpi-risco-rodape").replaceChildren(
+    alertaLigado() ? `Alerta: a partir de ${pct(p.alerta)}` : "Chance de achar praga na amostra", explica);
+
+  // cartao 2: graus-dia, com a curva de ajuste do ano corrente
+  valor("kpi-dd", p.dd_acum_hoje.toLocaleString("pt-BR"));
+  const anoAtual = p.data.at(-1).slice(0, 4);
+  const doAnoAtual = p.data.map((d, i) => [d, p.risco[i]]).filter(([d]) => d.startsWith(anoAtual));
+  mini("g-mini-risco", "line", doAnoAtual.map(([d]) => d),
+       [{ data: doAnoAtual.map(([, r]) => r), borderColor: cor("--oliva"), backgroundColor: cor("--oliva") + "33",
+          fill: "start" }], { min: 0, max: 1 });
+
+  // cartao 3: quando o modelo foi treinado e com quantas visitas
+  valor("kpi-treino", p.treinado_em.slice(0, 10));
+  $("kpi-treino-detalhe").textContent = Object.entries(p.origem).map(([o, n]) => `${n} visitas (${o})`).join(", ");
+
+  // cartao grande: grafico da aba escolhida + ranking das variaveis
+  const seletor = $("praga-ano");
+  if (!seletor.options.length) {
+    const anos = [...new Set(p.data.map((d) => d.slice(0, 4)))].reverse();
+    for (const ano of anos) seletor.add(new Option(ano, ano));
+  }
+  const ano = seletor.value;
+  for (const b of document.querySelectorAll("#abas-praga button")) b.setAttribute("aria-selected", b.dataset.praga === graficoPraga);
+
+  if (graficoPraga === "risco") {
+    const doAno = p.data.map((d, i) => [d, p.risco[i]]).filter(([d]) => d.startsWith(ano));
+    const fixo = (v) => doAno.map(() => v);
+    $("praga-titulo").textContent = `Ajuste do modelo, dia a dia, em ${ano} (não é previsão)`;
+    const series = [
+      linha("chance de praga (ajuste)", doAno.map(([, r]) => r), "--oliva",
+            { fill: "origin", backgroundColor: cor("--oliva") + "33" }),
+      linha("20%: começa o médio", fixo(0.2), "--atencao", tracejada),
+      linha(p.alerta === 0.5 ? "50%: começa o alto (e o alerta)" : "50%: começa o alto", fixo(0.5), "--critico", tracejada),
+    ];
+    if (p.alerta !== 0.5) series.push(linha(`${pct(p.alerta)}: alerta`, fixo(p.alerta), "--critico", { borderWidth: 1.5 }));
+    grafico("g-praga", "line", doAno.map(([d]) => d), series,
+       { y: { min: 0, max: 1, ticks: { callback: (v) => Math.round(v * 100) + "%" } },
+         tooltip: { filter: (c) => c.datasetIndex === 0,
+                    callbacks: { label: (c) => ` chance de praga: ${Math.round(c.raw * 100)}%` } } });
+    $("praga-nota").textContent = `O modelo final treinou com as visitas de todos os anos, inclusive ${ano}, então esta ` +
+      `curva mostra o quanto ele se ajusta a dados que já viu. Previsão são o cartão “Risco para ${p.hoje}” e a ` +
+      "tira dos próximos 7 dias.";
+  } else {
+    const visitas = p.obs_data.map((d, i) => [d, p.obs_quantidade[i], p.obs_origem[i]]).filter(([d]) => d.startsWith(ano));
+    const origens = [...new Set(visitas.map(([, , o]) => o))];
+    $("praga-titulo").textContent = `Pragas contadas nas visitas de ${ano}`;
+    grafico("g-praga", "bar", visitas.map(([d]) => d),
+      origens.map((o, i) => barra(o, visitas.map(([, q, oo]) => oo === o ? q : null), ["--agua", "--oliva"][i])),
+      { y: { title: { display: true, text: "pragas por amostra" } } });
+    $("praga-nota").textContent = "Cada barra é uma visita (fase larva, a que o modelo usa); visitas sem praga ficam " +
+      "com altura zero.";
+  }
+
+  const ordem = p.features.map((f, i) => [nomesFeature[f] || f, p.peso[i]]).sort((a, b) => b[1] - a[1]);
+  ranking("praga-peso", ordem.map(([n, w]) => [n, `${num(w * 100)}%`, w / ordem[0][1]]));
+  $("praga-origem").textContent = "Visitas usadas no treino: " +
+    Object.entries(p.origem).map(([o, n]) => `${n} ${o}`).join(", ") + ".";
+  desenharPrevisao();
+  desenharCampo();
+}
+$("praga-ano").addEventListener("change", desenharPraga);
+for (const b of document.querySelectorAll("#abas-praga button"))
+  b.addEventListener("click", () => { graficoPraga = b.dataset.praga; desenharPraga(); });
+
+// previsao dos proximos 7 dias: um quadro por dia com a mediana dos cenarios e a faixa (menor e maior)
+const diaCurto = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR",
+  { weekday: "short", day: "2-digit", month: "2-digit" });
+const casas = (f) => f === "dia_ano" ? 0 : 1;
+
+function quadroDia(d) {
+  const div = document.createElement("div"); div.className = "dia-prev";
+  const data = document.createElement("span"); data.className = "data"; data.textContent = diaCurto(d.data);
+  const chance = document.createElement("span"); chance.className = "chance";
+  div.append(data, chance);
+  if (d.mediana === null) {   // nenhum cenario com as 6 variaveis completas
+    chance.textContent = "—";
+    div.append(estado("dados insuficientes", "neutro"));
+    return div;
+  }
+  const [nome, nivel] = faixaRisco(d.mediana);
+  chance.textContent = pct(d.mediana); chance.classList.add(nivel);
+  div.append(estado(nome, nivel));
+  if (d.cenarios > 1) {
+    const faixa = document.createElement("span"); faixa.className = "faixa";
+    faixa.textContent = pct(d.minimo) === pct(d.maximo) ? `cenários: todos ${pct(d.minimo)}`
+                                                        : `cenários: ${pct(d.minimo)} a ${pct(d.maximo)}`;
+    div.append(faixa);
+  }
+  if (d.fora.length) {   // a porcentagem continua na tela; o selo avisa que o modelo esta extrapolando
+    const selo = estado("fora do domínio", "neutro");
+    selo.title = "Fora das faixas do treino: " + d.fora.map(([f, a, b, mi, ma]) =>
+      `${nomesFeature[f] || f} ${a === b ? num(a, casas(f)) : `${num(a, casas(f))} a ${num(b, casas(f))}`} ` +
+      `(treino de ${num(mi, casas(f))} a ${num(ma, casas(f))})`).join("; ") + ".";
+    div.append(selo);
+  }
+  return div;
+}
+
+// primeiro dia em que a mediana muda de faixa em relacao ao dia de referencia
+function mudanca(base, dias, ref) {
+  if (base === null || base === undefined) return "";
+  const d = dias.find((x) => x.mediana !== null && faixaRisco(x.mediana)[0] !== faixaRisco(base)[0]);
+  if (!d) return "";
+  const n = Math.round((Date.parse(d.data) - Date.parse(ref)) / 86400000);
+  return `${n === 1 ? "Amanhã" : `Daqui a ${n} dias`} passa para ${faixaRisco(d.mediana)[0]}.`;
+}
+
+function desenharPrevisao() {
+  const p = dados.praga, pr = p.previsao;
+  if (pr.erro) {
+    $("prev-praga-sub").textContent = "";
+    $("tira-praga").replaceChildren(Object.assign(document.createElement("p"),
+      { className: "texto", textContent: "Previsão indisponível." }));
+    $("prev-praga-aviso").textContent = "";
+    return;
+  }
+  $("prev-praga-sub").textContent = `Mediana de ${pr.cenarios} cenários; embaixo, o menor e o maior. ` +
+    `Previsão buscada em ${pr.buscada_em} UTC.`;
+  $("tira-praga").replaceChildren(...pr.dias.map(quadroDia));
+  $("prev-praga-aviso").textContent = mudanca(p.risco.at(-1), pr.dias, pr.hoje);
+}
+
+// visitas de campo ja gravadas: e o historico que o modelo vai usar
+function desenharCampo() {
+  const campo = dados.praga.campo;
+  if (!campo.length) { $("tabela-campo").textContent = "Nenhuma visita de campo registrada ainda."; return; }
+  const tabela = document.createElement("table");
+  const cabeca = tabela.createTHead().insertRow();
+  for (const t of ["Data da visita", "Fase", "Quantidade", "Nota"]) {
+    const th = document.createElement("th"); th.textContent = t;
+    if (t === "Quantidade") th.className = "n";
+    cabeca.append(th);
+  }
+  const corpo = tabela.createTBody();
+  for (const [data, fase, quantidade, nota] of campo) {
+    const tr = corpo.insertRow();
+    tr.insertCell().textContent = data;
+    tr.insertCell().textContent = fase;
+    const td = tr.insertCell(); td.textContent = quantidade; td.className = "n";
+    tr.insertCell().textContent = nota ?? "—";
+  }
+  $("tabela-campo").replaceChildren(tabela);
+}
+
+// o formulario so grava quando o painel e aberto pelo servidor_painel.py (http://localhost:8000);
+// aberto como arquivo, a pagina nao tem como falar com o banco e mostra o comando que faz o mesmo
+const peloServidor = location.protocol.startsWith("http");
+const hojeLocal = new Date().toLocaleDateString("sv-SE");   // hoje (AAAA-MM-DD): nada no futuro
+$("form-larva").elements.data.max = hojeLocal;
+// praga e estacao ficam fixas neste formulario (o registrar_praga.py aceita outras pelo terminal); a fase vem da lista
+if (dados.praga) $("form-fixos").replaceChildren("Praga: ", Object.assign(document.createElement("strong"), { textContent: dados.praga.nome }),
+  " (", Object.assign(document.createElement("em"), { textContent: dados.praga.cientifico }),
+  ") · Estação: ", Object.assign(document.createElement("strong"), { textContent: dados.estacao }));
+if (!peloServidor) $("form-status").textContent =
+  "Painel aberto como arquivo: para gravar, rode python servidor_painel.py e abra http://localhost:8000.";
+$("form-larva").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const f = new FormData(evento.target);
+  const campos = { estacao: dados.estacao, praga: dados.praga?.cientifico, fase: f.get("fase"),
+                   data: f.get("data"), quantidade: Number(f.get("quantidade")), nota: f.get("nota").trim() };
+  // a mesma conferencia e refeita no servidor (registrar_praga.py); aqui so evita a viagem a toa
+  const erro = !campos.data ? "Escolha a data da visita."
+             : campos.data > hojeLocal ? "A data da visita não pode estar no futuro."
+             : f.get("quantidade") === "" || !Number.isInteger(campos.quantidade) || campos.quantidade < 0
+               ? "Quantidade na amostra: um número inteiro, 0 ou mais (0 = visitei e não encontrei praga)."
+             : campos.nota.length > 200 ? "A nota tem no máximo 200 caracteres." : "";
+  if (erro) { $("form-status").textContent = erro; return; }
+  if (!peloServidor) {
+    $("form-status").textContent = "Aberto como arquivo, o painel não grava. Pelo terminal, o mesmo registro é: " +
+      `python registrar_praga.py ${campos.data} ${campos.quantidade} "${campos.nota}" --fase ${campos.fase}`;
+    return;
+  }
+  $("form-status").textContent = "Gravando e refazendo o painel…";
+  try {
+    const resposta = await (await fetch("/registrar", { method: "POST", body: JSON.stringify(campos),
+                                                         headers: { "Content-Type": "application/json" } })).json();
+    if (!resposta.ok) { $("form-status").textContent = "Não gravou: " + resposta.mensagem; return; }
+    // "visita registrada" (nova) ou "visita atualizada" (mesmo dia, praga, fase e origem); depois recarrega
+    $("form-status").textContent = resposta.mensagem + ". Recarregando o painel…";
+    location.hash = "praga";
+    setTimeout(() => location.reload(), 1500);   // o painel.html ja foi refeito com a visita nova
+  } catch {
+    $("form-status").textContent = "O servidor_painel.py não respondeu. Ele está rodando?";
+  }
+});
+
+// ------------------------------------------------------------ alertas (topo da pagina e sino)
+// rega: "regar" acende o alerta vermelho; "aguardar" (solo no gatilho, esperando a chuva) fica amarelo
+const alertaRega = () => { const a = dados.avaliacoes[0]; return a && a.recomendacao !== "nao regar" ? a : null; };
+// praga: so olha o risco de hoje (a curva e ajuste; a tira dos 7 dias usa clima previsto e nao acende alerta)
+const alertaLigado = () => dados.praga !== null && dados.praga.risco.at(-1) >= dados.praga.alerta;
+
+function avisar() {
+  const a = alertaRega(), p = dados.praga;
+  const nivel = a ? nivelRega(a.recomendacao) : null;
+  $("alerta-rega").hidden = $("ponto-rega").hidden = !a;
+  const lista = [];
+
+  // dado velho: a coleta roda a cada 6 h, entao mais de 8 h sem leitura de solo indica coleta parada
+  // (compara com o relogio de quem abre a pagina, por isso aparece mesmo num painel.html antigo)
+  const ultima = dados.solo.horario.at(-1);
+  const semDado = ultima ? (Date.now() - new Date(ultima.replace(" ", "T") + ":00Z")) / 3600000 : 0;
+  $("alerta-dados").hidden = semDado <= 8;
+  $("alerta-dados-texto").textContent = `A última leitura de solo é de ${ultima} UTC, há ${duracao(semDado)}. ` +
+    "A recomendação de rega pode não valer mais: confira se a coleta (rodar_coleta.bat) está rodando.";
+  if (semDado > 8) lista.push(["Dados desatualizados", `última leitura de solo em ${ultima} UTC`, "rega",
+                               "parte-recomendacao"]);
+  if (a) {
+    $("alerta-rega").className = "alerta " + nivel;
+    $("ponto-rega").className = "ponto " + nivel;
+    $("ponto-rega").textContent = rotulo(a.recomendacao);
+    $("alerta-rega-titulo").textContent = nivel === "critico" ? "Alerta de rega." : "Atenção à rega.";
+    // o motivo da procedure ja traz a situacao do solo, o prazo e o que a chuva faz
+    $("alerta-rega-texto").textContent = `${rotulo(a.recomendacao)}. ${rotulo(a.motivo)}.`;
+    $("alerta-rega-quando").textContent = `Avaliado em ${a.avaliado_em} UTC.`;
+    lista.push([nivel === "critico" ? "Alerta de rega" : "Atenção à rega", `${rotulo(a.recomendacao)}: solo ${rotulo(a.estado).toLowerCase()}`,
+                "rega", "parte-recomendacao"]);
+  }
+
+  const praga = alertaLigado();
+  $("alerta-praga").hidden = $("ponto-praga").hidden = !praga;
+  if (p) $("alerta-texto").textContent = `${Math.round(p.risco.at(-1) * 100)}% de chance de achar a praga ` +
+    `(${p.nome}) em ${p.hoje}: risco alto (a partir de ${pct(p.alerta)}). Vale vistoriar o campo e registrar ` +
+    "a contagem em Pragas.";
+  if (p) $("legenda-alerta").textContent = `Alerta: com o risco de hoje em ${pct(p.alerta)} ou mais (faixa alta), ` +
+    "o painel avisa no topo das duas páginas e no sino.";
+  if (praga) lista.push(["Alerta de praga", `${Math.round(p.risco.at(-1) * 100)}% de chance de praga em ${p.hoje}`,
+                         "praga", "parte-risco"]);
+
+  // sino: contador e lista dos alertas ativos
+  $("contador").hidden = !lista.length;
+  $("contador").textContent = lista.length;
+  if (!lista.length) {
+    const vazio = document.createElement("p"); vazio.textContent = "Nenhum alerta agora.";
+    $("lista-alertas").replaceChildren(vazio);
+    return;
+  }
+  $("lista-alertas").replaceChildren(...lista.map(([titulo, texto, aba, alvo]) => {
+    const b = document.createElement("button");
+    const t = document.createElement("strong"); t.textContent = titulo;
+    const s = document.createElement("small"); s.textContent = texto;
+    b.append(t, s);
+    b.addEventListener("click", () => { fecharSino(); mostrar(aba, alvo); });
+    return b;
+  }));
+}
+function fecharSino() { $("lista-alertas").hidden = true; $("botao-sino").setAttribute("aria-expanded", "false"); }
+$("botao-sino").addEventListener("click", (evento) => {
+  evento.stopPropagation();
+  const abrir = $("lista-alertas").hidden;
+  $("lista-alertas").hidden = !abrir;
+  $("botao-sino").setAttribute("aria-expanded", abrir);
+});
+document.addEventListener("click", (evento) => { if (!$("lista-alertas").contains(evento.target)) fecharSino(); });
+$("alerta-rega-ver").addEventListener("click", () => mostrar("rega", "parte-recomendacao"));
+$("alerta-ver").addEventListener("click", () => mostrar("praga", "parte-risco"));
+
+// ------------------------------------------------------------ navegacao: menu lateral
+const desenhar = { rega: desenharRega, praga: desenharPraga };
+const titulos = { rega: "Irrigação", praga: "Pragas" };
+let abaAtual = "rega";
+function mostrar(aba, alvo) {
+  abaAtual = aba;
+  for (const item of document.querySelectorAll(".item")) {
+    if (item.dataset.aba === aba) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+  }
+  for (const sub of document.querySelectorAll(".subitens")) sub.hidden = sub.dataset.de !== aba;
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== "aba-" + aba;
+  $("titulo-pagina").textContent = titulos[aba];
+  desenhar[aba]();   // so desenha quando a pagina aparece: grafico escondido nasce com tamanho zero
+  if (alvo) $(alvo).scrollIntoView(); else scrollTo(0, 0);
+}
+for (const link of document.querySelectorAll("[data-aba]"))
+  link.addEventListener("click", (evento) => {
+    evento.preventDefault();
+    if (matchMedia("(max-width: 820px)").matches) document.body.classList.remove("menu-alternado");   // celular: fecha a gaveta
+    mostrar(link.dataset.aba, link.dataset.alvo);
+  });
+// computador: recolhe o menu so com os icones; celular: abre e fecha a gaveta
+$("botao-menu").addEventListener("click", () => document.body.classList.toggle("menu-alternado"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => mostrar(abaAtual));
+
+$("gerado").textContent = `Dados de ${dados.gerado_em} UTC`;
+$("rodape-menu").textContent = `Dados de ${dados.gerado_em} UTC, lidos do banco ${dados.banco}. Todos os horários ` +
+  "estão em UTC. A coleta (rodar_coleta.bat) atualiza o painel a cada 6 h: 00:10, 06:10, 12:10 e 18:10 UTC.";
+avisar();
+mostrar(location.hash === "#praga" ? "praga" : "rega");   // painel.html#praga abre direto
+</script>
+</body>
+</html>

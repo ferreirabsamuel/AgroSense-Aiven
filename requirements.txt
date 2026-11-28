@@ -1,0 +1,17 @@
+# bibliotecas do agrosense; instalar com: .venv\Scripts\pip install -r requirements.txt
+# versoes testadas juntas em 09/11/2026 (coleta, painel, modelo de pragas e login)
+# o modelo_gorgulho.joblib foi salvo com o scikit-learn 1.9.1: outra versao pode nao abrir o modelo
+
+# banco, dados e painel
+PyMySQL==1.2.4
+pandas==3.1.1
+numpy==2.5.4
+
+# modelo de risco do gorgulho-da-alfafa
+scikit-learn==1.9.1
+joblib==1.6.0
+
+# login (auth.py): hash da senha e conexao com o mysql
+bcrypt==5.0.0
+mysql-connector-python==26.10.0
+python-dotenv==1.1.1

@@ -1,0 +1,56 @@
+name: Atualizar dados do AgroSense
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Acordar o servico no Render
+        env:
+          SYNC_URL: ${{ secrets.RENDER_SYNC_URL }}
+        run: |
+          if [ -z "$SYNC_URL" ]; then echo "Configure o secret RENDER_SYNC_URL"; exit 1; fi
+          HEALTH_URL="${SYNC_URL%/sync}/health"
+          for tentativa in $(seq 1 18); do
+            if curl --silent --show-error --fail --max-time 20 "$HEALTH_URL"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "O servico Render nao respondeu a tempo"
+          exit 1
+
+      - name: Iniciar coleta e aguardar resultado
+        env:
+          SYNC_URL: ${{ secrets.RENDER_SYNC_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then echo "Configure o secret SYNC_TOKEN"; exit 1; fi
+          curl --silent --show-error --fail --max-time 30 -X POST \
+            -H "Authorization: Bearer $SYNC_TOKEN" "$SYNC_URL"
+          node <<'NODE'
+          (async () => {
+          const base = process.env.SYNC_URL.replace(/\/sync$/, "");
+          const deadline = Date.now() + 12 * 60 * 1000;
+          while (Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 15000));
+            const response = await fetch(`${base}/sync/status`, {
+              headers: { Authorization: `Bearer ${process.env.SYNC_TOKEN}` }
+            });
+            if (!response.ok) throw new Error(`Status HTTP ${response.status}`);
+            const result = await response.json();
+            console.log(result.mensagem);
+            if (result.mensagem.startsWith("success:")) process.exit(0);
+            if (result.mensagem.startsWith("failed:")) process.exit(1);
+          }
+          throw new Error("Tempo limite aguardando a coleta");
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE

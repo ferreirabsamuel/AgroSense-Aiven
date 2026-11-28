@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.log
+.env
+backup_*.sql
+*.joblib
+*.pem
+!ca.pem
+!modelo_gorgulho.joblib
+painel.html
