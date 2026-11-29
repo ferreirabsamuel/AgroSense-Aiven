@@ -27,12 +27,14 @@ Se usar outra pasta, troque `C:\agrosense` pelo seu caminho nos comandos abaixo.
 3. No painel **Schemas**, à esquerda, clique em atualizar e dê **duplo clique em `agrosensea3`**. Ele fica em
    negrito: é o banco onde os próximos arquivos vão criar tudo.
 4. Abra cada arquivo da pasta `sql` em **File > Open SQL Script** e execute com o raio (⚡), **nesta ordem**:
-   1. `sql/tabelas.sql`: cria as 12 tabelas.
-   2. `sql/views_dados.sql`: cria as 2 views e cadastra a estação HYD01, os 2 sensores, as pragas, os 5 estados
+   1. `sql/tabelas.sql`: cria as 12 tabelas operacionais.
+   2. `sql/auditoria_observacao_praga.sql`: cria a tabela de auditoria e uma trigger para registrar correções
+      nas observações de pragas quando quantidade ou nota forem alteradas.
+   3. `sql/views_dados.sql`: cria as 2 views e cadastra a estação HYD01, os 2 sensores, as pragas, os 5 estados
       do solo (cheio, úmido, adequado, seco, muito seco) e os parâmetros da regra de rega.
-   3. `sql/procedure_rega.sql`: cria a procedure `avaliar_rega`, que decide se rega e grava o motivo.
-   4. `sql/schema.sql`: cria a tabela `usuarios` do login (a 13ª tabela).
-   5. `sql/perfis_acesso.sql`: cria os 3 perfis de acesso do MySQL (os usuários de cada perfil vêm no passo 9).
+   4. `sql/procedure_rega.sql`: cria a procedure `avaliar_rega`, que decide se rega e grava o motivo.
+   5. `sql/schema.sql`: cria a tabela `usuarios` do login (a 14ª tabela).
+   6. `sql/perfis_acesso.sql`: cria os 3 perfis de acesso do MySQL (os usuários de cada perfil vêm no passo 9).
    - Banco criado com a versão antiga das tabelas? Faça backup e rode só os comandos que faltam de
      `sql/alinhar_constraints.sql` (as instruções estão no topo do arquivo).
    - Banco já em uso, de antes de 09/11/2026? Veja "Atualizar um banco que já existe", mais abaixo.
@@ -40,7 +42,7 @@ Se usar outra pasta, troque `C:\agrosense` pelo seu caminho nos comandos abaixo.
    ```sql
    show full tables;
    ```
-   Devem aparecer 13 linhas `BASE TABLE` e 2 linhas `VIEW`.
+   Devem aparecer 14 linhas `BASE TABLE` e 2 linhas `VIEW`.
 
 ## Passo 3. Preparar o Python
 
@@ -181,7 +183,7 @@ Todos os horários do banco estão em **UTC** (3 horas a mais que Brasília).
 |---|---|---|
 | `agrosense_adm` | `agrosense_admin` | tudo no banco `agrosensea3`; é o usuário do `auth.py` |
 | `agrosense_col` | `agrosense_coleta` | lê tudo (menos `usuarios`), grava e corrige clima, solo, previsão e visitas, e roda a `avaliar_rega`; não apaga nada |
-| `agrosense_ler` | `agrosense_leitura` | só lê as 12 tabelas do projeto e as 2 views; não vê a tabela `usuarios` |
+| `agrosense_ler` | `agrosense_leitura` | só lê as 12 tabelas operacionais e as 2 views; não vê `usuarios` nem a tabela de auditoria |
 
 Os scripts de coleta, painel e modelo continuam com o usuário `root`. Para criar os 3 usuários, no Prompt de
 Comando:
@@ -247,7 +249,7 @@ um comando por vez e confira a saída antes do próximo. Antes, copie os arquivo
    | 3. `avaliacao` | `fk_avaliacao_previsao` termina com `ON DELETE SET NULL` | as 2 linhas comentadas no fim do `sql/alinhar_constraints.sql` |
    | 4. procedure | `1`, `1` e `utf8mb4` | `mysql -u root -p --default-character-set=utf8mb4 agrosensea3 < sql\procedure_rega.sql` |
    | 5. constraints que faltam | `nenhuma` | só as linhas do `sql/alinhar_constraints.sql` com os nomes listados |
-   | 6. tabelas | 13 `BASE TABLE` e 2 `VIEW` (12 antes do `schema.sql`) | item 3 abaixo |
+   | 6. tabelas | 14 `BASE TABLE` e 2 `VIEW` (12 antes dos scripts de auditoria e login) | itens 3 e 4 abaixo |
    | 8. `parametro_solo` | uma linha: 0.300, 0.120, 610, 0.50, 0.75, 5.00, 0.75 e 0.60 | não insira outra linha; anote a saída e combine antes de mudar |
    | 9. `sensor`, `estado_solo`, `estacao` | 2 sensores (4 e 24), 5 estados e 1 estação (HYD01, 40.499, -107.181, -07:00) | não rode o `views_dados.sql` de novo: ele insere estas linhas |
    | 10. temperatura do solo | em outubro, de 10 a 18 (celsius), e o comentário diz celsius | de 50 a 65 é fahrenheit: anote e combine antes de mudar o comentário |
@@ -258,6 +260,7 @@ um comando por vez e confira a saída antes do próximo. Antes, copie os arquivo
 3. **Login e perfis** (rode o `perfis_acesso.sql` sempre depois do `procedure_rega.sql`: recriar a procedure apaga
    o direito de executar do perfil de coleta):
    ```
+   mysql -u root -p --default-character-set=utf8mb4 agrosensea3 < sql\auditoria_observacao_praga.sql
    mysql -u root -p --default-character-set=utf8mb4 agrosensea3 < sql\schema.sql
    mysql -u root -p --default-character-set=utf8mb4 agrosensea3 < sql\perfis_acesso.sql
    .venv\Scripts\python criar_usuarios_mysql.py
@@ -267,7 +270,7 @@ um comando por vez e confira a saída antes do próximo. Antes, copie os arquivo
    e refaz o `painel.html`. Não chame a procedure à mão: cada chamada grava uma linha na `avaliacao`. A última linha
    do `sincronizacao.log` deve ser "rodada completa".
 6. **Primeiro administrador:** passo 9 (no PowerShell: `DB_USER`, `DB_PASSWORD` e `auth.py`, opção 2).
-7. **Conferir de novo** com o `sql\conferir_banco.sql`: 13 tabelas, 2 views e 3 usuários com papel padrão.
+7. **Conferir de novo** com o `sql\conferir_banco.sql`: 14 tabelas, 2 views e 3 usuários com papel padrão.
 8. **Testar os perfis** com cada usuário. O teste não deixa nada no banco: o que grava é desfeito, e o que apaga
    mira uma linha e uma tabela que não existem. O topo do arquivo diz o que cada perfil deve conseguir:
    ```
@@ -280,9 +283,10 @@ um comando por vez e confira a saída antes do próximo. Antes, copie os arquivo
 ```
 mysql -u root -p agrosensea3 < backup_antes_final.sql
 ```
-O backup recria as 12 tabelas com os dados, as 2 views e a procedure, como estavam no passo 1. A tabela
-`usuarios`, que o `schema.sql` cria depois, continua lá. Os usuários do MySQL (`agrosense_adm`, `_col`, `_ler`)
-não estão no backup e continuam existindo. Depois de restaurar, rode o `sql\perfis_acesso.sql` de novo
+O backup inclui as tabelas, views, triggers e procedures existentes quando ele foi feito. Se restaurar um backup
+anterior à criação da auditoria, execute `sql\auditoria_observacao_praga.sql` depois para recriar a tabela e a trigger.
+As contas do MySQL (`agrosense_adm`, `_col`, `_ler`) não estão no backup e continuam existindo. Depois de restaurar,
+rode o `sql\perfis_acesso.sql` de novo
 (passo 3): recriar a procedure apaga o direito de executar do perfil de coleta.
 
 ## Testar a regra de rega (opcional)

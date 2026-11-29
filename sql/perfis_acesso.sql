@@ -9,10 +9,10 @@
 
 create role if not exists agrosense_admin, agrosense_leitura, agrosense_coleta;
 
--- administrador: tudo no banco do projeto, inclusive a tabela usuarios do login
+-- administrador: tudo no banco do projeto, inclusive usuarios e a tabela de auditoria
 grant all privileges on agrosensea3.* to agrosense_admin;
 
--- leitura: so select, nas 12 tabelas do projeto e nas 2 views; a tabela usuarios fica de fora
+-- leitura: so select nas 12 tabelas operacionais e nas 2 views; usuarios e auditoria ficam fora
 grant select on agrosensea3.estacao to agrosense_leitura;
 grant select on agrosensea3.sensor to agrosense_leitura;
 grant select on agrosensea3.leitura_solo to agrosense_leitura;

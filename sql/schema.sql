@@ -1,4 +1,4 @@
--- usuarios do login (auth.py): 13a tabela do agrosensea3
+-- usuarios do login (auth.py): 14a tabela do agrosensea3 (12 operacionais + auditoria)
 -- perfis de acesso (edital): administrador = tudo e gerencia usuarios; tecnico = ve o painel e registra visitas;
 -- consulta = so ve o painel. o padrao e o de menos permissao (consulta)
 -- a senha nunca e gravada: so o hash do bcrypt

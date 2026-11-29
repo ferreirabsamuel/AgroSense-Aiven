@@ -35,7 +35,7 @@ select coalesce(group_concat(n.nome separator ', '), 'nenhuma') as constraints_q
     on t.table_schema = 'agrosensea3' and t.constraint_name = n.nome
  where t.constraint_name is null;
 
--- 6. tabelas e views: depois de atualizar, 13 base table e 2 view
+-- 6. tabelas e views: depois de criar a auditoria e usuarios, 14 base table e 2 views
 show full tables;
 
 -- 7. perfis: depois do perfis_acesso.sql e do criar_usuarios_mysql.py, 3 usuarios, cada um com o seu papel padrao
@@ -67,3 +67,7 @@ select column_comment from information_schema.columns
 --     nenhum comando da atualizacao reescreve a avaliacao). mostra o total e as 3 mais antigas
 select count(*) as avaliacoes, min(avaliado_em) as primeira, max(avaliado_em) as ultima from avaliacao;
 select avaliado_em, recomendacao, motivo from avaliacao order by avaliado_em limit 3;
+
+-- 12. auditoria de observacoes: a tabela e a trigger devem existir depois de rodar auditoria_observacao_praga.sql
+show create table auditoria_observacao_praga\G
+show create trigger trg_observacao_praga_auditoria_au\G
