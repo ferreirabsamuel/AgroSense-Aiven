@@ -8,21 +8,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  /* cores por papel: o tema escuro troca so estes valores (o menu lateral fica escuro nos dois) */
+  /* tema escuro fixo em todos os dispositivos */
   :root {
-    color-scheme: light;
+    color-scheme: dark;
     /* menu lateral */
     --menu: #07203d; --menu-texto: rgba(255,255,255,0.78); --menu-sub: rgba(255,255,255,0.55);
     /* azul principal: item ativo, abas, barras */
-    --primaria: #1890ff; --primaria-fundo: #e6f4ff;
+    --primaria: #1890ff; --primaria-fundo: #0f2a47;
     /* fundo e texto */
-    --pagina: #eef2f6; --cartao: #ffffff; --borda: #e6eaef; --linha: #f0f0f0;
-    --texto: #262626; --texto-2: #595959; --apagado: #8c8c8c;
-    --grade: #f0f0f0; --eixo: #d9d9d9; --num-escuro: #314659;
+    --pagina: #10141a; --cartao: #1a1f27; --borda: #2a313b; --linha: #262c35;
+    --texto: #e8eaed; --texto-2: #b5bcc6; --apagado: #8590a0;
+    --grade: #262c35; --eixo: #3a424e; --num-escuro: #4a6077;
     /* cores dos graficos, ligadas ao que a serie e */
-    --agua: #1890ff; --agua-clara: #a6d4ff; --calor: #f5703e; --folha: #13a8a8; --terra: #b8692e; --oliva: #5f7f1a;
+    --agua: #1890ff; --agua-clara: #2b5a8a; --calor: #f5703e; --folha: #13a8a8; --terra: #b8692e; --oliva: #8fb33a;
     /* estados: sempre junto de texto */
-    --bom: #389e0d; --atencao: #c27c00; --critico: #d9363e; --trigo: #faad14;
+    --bom: #49aa19; --atencao: #e0a21a; --critico: #e5575c; --trigo: #faad14;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
