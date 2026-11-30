@@ -102,6 +102,10 @@
   .estacao .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--primaria-fundo);
                      color: var(--primaria); display: grid; place-items: center; }
   .estacao small { display: block; color: var(--apagado); font-size: 12px; }
+  .conta-usuario { display: flex; align-items: center; gap: 8px; color: var(--texto-2); font-size: 13px; }
+  .conta-usuario button { border: 1px solid var(--borda); border-radius: 6px; background: transparent;
+                          color: var(--texto-2); padding: 5px 9px; cursor: pointer; font: inherit; }
+  .conta-usuario button:hover { border-color: var(--primaria); color: var(--texto); }
 
   main { padding: 24px; }
   section[hidden] { display: none; }
@@ -274,6 +278,7 @@
     body.menu-alternado .item .ponto:not([hidden]) { display: revert; }
     .barra { padding: 0 12px; }
     .gerado, .estacao span:last-child { display: none; }
+    .conta-usuario span { display: none; }
     main { padding: 16px; }
     .kpis, .kpis.tres { grid-template-columns: 1fr; }
     .abas-cartao, .divisao, .cartao-topo, .cartao-corpo { padding-left: 16px; padding-right: 16px; }
@@ -331,6 +336,7 @@
         </div>
         <div class="estacao"><span class="avatar"><svg class="ico"><use href="#i-antena"/></svg></span>
           <span><strong>HYD01</strong><small>Hayden, Colorado</small></span></div>
+        <div class="conta-usuario" id="conta-usuario" hidden><span id="nome-usuario"></span><button id="botao-sair" type="button">Sair</button></div>
       </div>
     </header>
 
@@ -1179,8 +1185,10 @@ $("form-larva").addEventListener("submit", async (evento) => {
   }
   $("form-status").textContent = "Gravando e refazendo o painel…";
   try {
-    const resposta = await (await fetch("/registrar", { method: "POST", body: JSON.stringify(campos),
-                                                         headers: { "Content-Type": "application/json" } })).json();
+    const requisicao = await fetch("/registrar", { method: "POST", body: JSON.stringify(campos),
+                                                   headers: { "Content-Type": "application/json" } });
+    if (requisicao.status === 401) { location.replace("/login"); return; }
+    const resposta = await requisicao.json();
     if (!resposta.ok) { $("form-status").textContent = "Não gravou: " + resposta.mensagem; return; }
     // "visita registrada" (nova) ou "visita atualizada" (mesmo dia, praga, fase e origem); depois recarrega
     $("form-status").textContent = resposta.mensagem + ". Recarregando o painel…";
@@ -1286,6 +1294,25 @@ for (const link of document.querySelectorAll("[data-aba]"))
 // computador: recolhe o menu so com os icones; celular: abre e fecha a gaveta
 $("botao-menu").addEventListener("click", () => document.body.classList.toggle("menu-alternado"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => mostrar(abaAtual));
+
+// O servidor valida a sessao em todas as requisicoes protegidas. Aqui tambem mostramos a conta e
+// ocultamos a area de registro para o perfil somente de consulta (o servidor aplica a mesma regra).
+if (peloServidor) {
+  fetch("/session", { cache: "no-store" }).then(async (resposta) => {
+    if (resposta.status === 401) { location.replace("/login"); return; }
+    if (!resposta.ok) return;
+    const usuario = await resposta.json();
+    $("nome-usuario").textContent = usuario.nome;
+    $("conta-usuario").hidden = false;
+    if (usuario.perfil === "consulta") {
+      document.querySelector('[data-alvo="parte-registro"]').hidden = true;
+      $("parte-registro").hidden = true;
+    }
+  }).catch(() => {});
+  $("botao-sair").addEventListener("click", async () => {
+    try { await fetch("/logout", { method: "POST" }); } finally { location.replace("/login"); }
+  });
+}
 
 $("gerado").textContent = `Dados de ${dados.gerado_em} UTC`;
 $("rodape-menu").textContent = `Dados de ${dados.gerado_em} UTC, lidos do banco ${dados.banco}. Todos os horários ` +

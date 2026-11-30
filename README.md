@@ -201,8 +201,9 @@ Ele pede a senha do `root` e uma senha nova para cada usuário (duas vezes). Nad
 tela, e nenhuma senha fica gravada em arquivo. Rodar de novo troca as senhas. Para conferir, como `root`:
 `show grants for agrosense_col@localhost using agrosense_coleta;`.
 
-**Login (só no terminal).** O `auth.py` cadastra e confere usuários na tabela `usuarios`. A senha nunca é gravada, só o
-hash do bcrypt. Há 3 perfis de login:
+**Login no painel.** O servidor apresenta a tela de acesso, a seleção de talhão e, após a escolha, o painel atual.
+As rotas do painel são protegidas por sessão; abrir `/painel.html` diretamente também exige login. A senha nunca é
+gravada, só o hash do bcrypt. Há 3 perfis de acesso:
 
 | Perfil | O que pode |
 |---|---|
@@ -210,24 +211,22 @@ hash do bcrypt. Há 3 perfis de login:
 | `tecnico` | vê o painel e registra visitas |
 | `consulta` | só vê o painel (é o padrão: quem é cadastrado sem perfil fica com o de menos permissão) |
 
-O `auth.py` não tem usuário nem senha do MySQL escritos no código: ele entra com o `agrosense_adm`, e as variáveis
-`DB_USER` e `DB_PASSWORD` são obrigatórias (sem elas, o `auth.py` para com "Defina a variável de ambiente ...").
-Para criar o primeiro administrador, abra o **PowerShell** (tecla Windows, digite `powershell`) e rode uma linha
-por vez:
+Para preparar o primeiro acesso, confirme que a tabela `usuarios` existe no banco. Se ainda não existir, execute
+`sql/schema.sql` no banco AgroSense. Depois, no computador que tem o projeto e o arquivo `.env` configurado para
+esse banco, abra o terminal na pasta do projeto e rode:
 
 ```
-cd C:\agrosense
-$env:DB_USER = "agrosense_adm"
-$env:DB_PASSWORD = [Net.NetworkCredential]::new("", (Read-Host "Senha do agrosense_adm" -AsSecureString)).Password
-.venv\Scripts\python auth.py
+.\.venv\Scripts\python auth.py
 ```
 
-A terceira linha pede a senha do `agrosense_adm` e mostra só asteriscos: a senha não aparece na tela e não fica
-gravada em arquivo (não use `set DB_PASSWORD=...` no Prompt de Comando: a senha ficaria escrita na tela). As
-variáveis só valem naquela janela. Escolha **2** (Cadastrar), preencha e-mail, nome, senha (8 caracteres ou mais,
-até 72 bytes) e o perfil **administrador**. Depois escolha **1** para conferir o login ("Bem-vindo, ... (perfil
-administrador)") e **0** para sair. O banco padrão é o `agrosensea3` (para outro: `$env:DB_NAME = "..."`). O
-login funciona só no terminal: ele não está ligado ao painel nem ao `servidor_painel.py`.
+Escolha **2** (Cadastrar), informe e-mail e nome, crie uma senha com pelo menos 8 caracteres e escolha o perfil
+**administrador**. A senha é digitada sem aparecer e não fica gravada em arquivo. Em seguida, use **1** para
+conferir o login e **0** para sair. O `auth.py` usa as variáveis de conexão do `.env`; ele não contém credenciais
+do banco no código. Não existe cadastro público na tela web: novos usuários são criados pelo administrador usando
+esse comando.
+
+As sessões do painel duram até 8 horas e são encerradas quando a instância reinicia; nesse caso, basta entrar de
+novo. O login não altera os dados agrícolas nem o fluxo de coleta.
 
 ## Atualizar um banco que já existe (versão final, 12/11/2026)
 

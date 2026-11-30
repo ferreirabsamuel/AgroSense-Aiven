@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10141a">
+<title>Entrar · AgroSense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --menu:#07203d; --pagina:#10141a; --cartao:#1a1f27; --borda:#2a313b;
+    --texto:#e8eaed; --texto-2:#b5bcc6; --apagado:#8590a0; --azul:#1890ff; --verde:#7fd18b; --erro:#e5575c; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px;
+    background:radial-gradient(ellipse at 15% 5%, #102b42 0, transparent 42%), var(--pagina);
+    color:var(--texto); font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .layout { width:min(100%,1000px); min-height:590px; display:grid; grid-template-columns:1fr 1fr;
+    overflow:hidden; border:1px solid var(--borda); border-radius:16px; background:var(--cartao);
+    box-shadow:0 24px 70px #0006; }
+  .apresentacao { position:relative; display:flex; flex-direction:column; justify-content:space-between; padding:38px;
+    background:linear-gradient(145deg,#07203d 0%,#0c3046 58%,#123d42 100%); overflow:hidden; }
+  .apresentacao::after { content:""; position:absolute; width:360px; height:360px; right:-130px; bottom:-150px;
+    border:1px solid #7fd18b44; border-radius:50%; box-shadow:0 0 0 32px #7fd18b0c,0 0 0 72px #7fd18b0a; }
+  .marca { position:relative; z-index:1; display:flex; align-items:center; gap:10px; color:#fff;
+    font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .marca b { color:var(--verde); }
+  .folha { width:30px; height:30px; color:var(--verde); fill:none; stroke:currentColor; stroke-width:2;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .mensagem { position:relative; z-index:1; max-width:400px; }
+  .mensagem .rotulo { margin:0 0 12px; color:#a9dcb2; font-size:13px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; }
+  h1 { margin:0 0 14px; font-size:clamp(30px,4vw,42px); line-height:1.12; letter-spacing:-.025em; }
+  .mensagem p:last-child { max-width:360px; margin:0; color:#d1dce2; font-size:17px; }
+  .rodape { position:relative; z-index:1; margin:0; color:#b4c5ce; font-size:13px; }
+  .form-area { display:flex; align-items:center; justify-content:center; padding:42px; }
+  .form-box { width:min(100%,360px); }
+  .form-box h2 { margin:0 0 6px; font-size:28px; line-height:1.2; }
+  .subtitulo { margin:0 0 28px; color:var(--texto-2); }
+  label { display:block; margin:0 0 7px; color:var(--texto-2); font-size:14px; font-weight:600; }
+  input { width:100%; min-height:46px; margin-bottom:18px; padding:10px 12px; border:1px solid #3a424e;
+    border-radius:6px; background:#10141a; color:var(--texto); font:inherit; }
+  input:focus { outline:2px solid #0f2a47; border-color:var(--azul); }
+  button { width:100%; min-height:46px; border:0; border-radius:6px; background:var(--azul); color:#fff;
+    font:600 16px "Source Sans 3",system-ui,sans-serif; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  button:disabled { cursor:wait; opacity:.7; }
+  .status { min-height:26px; margin:14px 0 0; color:var(--texto-2); font-size:14px; }
+  .status.erro { color:#ff8588; }
+  .nota { margin:23px 0 0; padding-top:17px; border-top:1px solid var(--borda); color:var(--apagado); font-size:13px; }
+  @media(max-width:700px) { body { padding:14px; place-items:start center; }
+    .layout { grid-template-columns:1fr; min-height:0; }
+    .apresentacao { min-height:220px; padding:25px; }
+    .mensagem { margin-top:34px; }
+    .mensagem h1 { font-size:29px; }
+    .mensagem p:last-child { font-size:15px; }
+    .rodape { display:none; }
+    .form-area { padding:30px 25px 34px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folha" viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/></symbol>
+</svg>
+<main class="layout">
+  <section class="apresentacao" aria-label="AgroSense">
+    <div class="marca"><svg class="folha" aria-hidden="true"><use href="#i-folha"/></svg><span>Agro<b>Sense</b></span></div>
+    <div class="mensagem">
+      <p class="rotulo">Decisões melhores para o campo</p>
+      <h1>O cuidado com a lavoura começa com informação.</h1>
+      <p>Acompanhe as condições do solo, as recomendações de irrigação e o monitoramento experimental de pragas.</p>
+    </div>
+    <p class="rodape">Sistema de apoio à decisão agrícola</p>
+  </section>
+  <section class="form-area">
+    <form class="form-box" id="form-login">
+      <h2>Entrar no AgroSense</h2>
+      <p class="subtitulo">Use sua conta para acessar o painel.</p>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" maxlength="255" required autofocus>
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="72" required>
+      <button id="entrar" type="submit">Entrar</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <p class="nota">O acesso é criado pelo administrador do sistema. Não há cadastro público nesta tela.</p>
+    </form>
+  </section>
+</main>
+<script>
+const form = document.querySelector("#form-login");
+const status = document.querySelector("#status");
+const botao = document.querySelector("#entrar");
+form.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  status.classList.remove("erro");
+  status.textContent = "Verificando acesso…";
+  botao.disabled = true;
+  try {
+    const resposta = await fetch("/login", { method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email:document.querySelector("#email").value.trim(),
+        senha:document.querySelector("#senha").value}) });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível entrar.");
+    location.replace("/talhoes");
+  } catch (erro) {
+    status.textContent = erro.message || "Não foi possível conectar. Tente novamente.";
+    status.classList.add("erro");
+    botao.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
