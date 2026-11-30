@@ -1217,7 +1217,7 @@ function avisar() {
   const semDado = ultima ? (Date.now() - new Date(ultima.replace(" ", "T") + ":00Z")) / 3600000 : 0;
   $("alerta-dados").hidden = semDado <= 8;
   $("alerta-dados-texto").textContent = `A última leitura de solo é de ${ultima} UTC, há ${duracao(semDado)}. ` +
-    "A recomendação de rega pode não valer mais: confira se a coleta (rodar_coleta.bat) está rodando.";
+    "A recomendação de rega pode não valer mais: confira a última execução de sincronização no GitHub Actions e os logs do Render.";
   if (semDado > 8) lista.push(["Dados desatualizados", `última leitura de solo em ${ultima} UTC`, "rega",
                                "parte-recomendacao"]);
   if (a) {
@@ -1316,7 +1316,7 @@ if (peloServidor) {
 
 $("gerado").textContent = `Dados de ${dados.gerado_em} UTC`;
 $("rodape-menu").textContent = `Dados de ${dados.gerado_em} UTC, lidos do banco ${dados.banco}. Todos os horários ` +
-  "estão em UTC. A coleta (rodar_coleta.bat) atualiza o painel a cada 6 h: 00:10, 06:10, 12:10 e 18:10 UTC.";
+  "estão em UTC. O GitHub Actions solicita a sincronização do solo, clima e previsão a cada 6 h; a estação pode publicar leituras com atraso.";
 avisar();
 mostrar(location.hash === "#praga" ? "praga" : "rega");   // painel.html#praga abre direto
 </script>

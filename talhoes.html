@@ -29,24 +29,33 @@
   .sobretitulo { margin:0 0 7px; color:var(--verde); font-size:13px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
   h1 { margin:0; font-size:34px; line-height:1.2; letter-spacing:-.02em; }
   .descricao { margin:9px 0 0; color:var(--texto-2); }
-  .lista { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),420px)); gap:18px; }
-  .talhao { overflow:hidden; border:1px solid var(--borda); border-radius:10px; background:var(--cartao); }
-  .faixa { height:7px; background:linear-gradient(90deg,var(--verde),#a7cc54 55%,var(--trigo)); }
-  .conteudo { padding:24px; }
-  .tipo { display:inline-flex; align-items:center; gap:7px; margin-bottom:15px; padding:3px 10px;
+  .lista { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+  .talhao { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 250px; align-items:center;
+    min-height:190px; overflow:hidden; border:1px solid var(--borda); border-radius:10px; background:var(--cartao); }
+  .faixa { position:absolute; inset:0 auto 0 0; width:9px;
+    background:linear-gradient(180deg,var(--verde),#a7cc54 55%,var(--trigo)); }
+  .conteudo { display:grid; grid-template-columns:minmax(260px,1.2fr) minmax(270px,1fr) 220px;
+    align-items:center; gap:28px; grid-column:1 / -1; padding:27px 30px 27px 36px; }
+  .tipo { display:inline-flex; align-items:center; gap:7px; margin-bottom:10px; padding:3px 10px;
     border:1px solid #7fd18b55; border-radius:999px; color:var(--verde); font-size:13px; font-weight:600; }
   .tipo::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--verde); }
   h2 { margin:0; font-size:23px; line-height:1.25; }
-  .sub { margin:6px 0 19px; color:var(--texto-2); }
-  .detalhes { display:grid; gap:10px; padding:15px 0 19px; border-top:1px solid var(--borda); color:var(--texto-2); font-size:14px; }
+  .sub { margin:6px 0 0; color:var(--texto-2); }
+  .detalhes { display:grid; gap:10px; padding:5px 0 5px 24px; border-left:1px solid var(--borda);
+    color:var(--texto-2); font-size:14px; }
   .detalhe { display:flex; justify-content:space-between; gap:12px; }
   .detalhe strong { color:var(--texto); font-weight:600; text-align:right; }
-  .abrir { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; gap:8px;
+  .abrir { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; gap:8px;
     border:0; border-radius:6px; background:var(--azul); color:white; text-decoration:none; font-weight:600; }
   .abrir:hover { filter:brightness(1.08); }
   .nota { margin:21px 0 0; color:var(--apagado); font-size:13px; }
+  @media(max-width:900px) { .conteudo { grid-template-columns:minmax(220px,1fr) minmax(220px,.85fr); gap:18px; }
+    .abrir { grid-column:1 / -1; } }
   @media(max-width:600px) { header { padding:12px 18px; } .nome { display:none; }
     main { width:min(100% - 32px,1180px); padding-top:34px; } h1 { font-size:29px; } }
+  @media(max-width:560px) { .talhao { min-height:0; } .conteudo { grid-template-columns:1fr; padding:22px 20px 22px 28px; gap:16px; }
+    .detalhes { border-left:0; border-top:1px solid var(--borda); padding:14px 0 0; }
+    .abrir { grid-column:auto; } }
 </style>
 </head>
 <body>
@@ -69,9 +78,11 @@
     <article class="talhao">
       <div class="faixa"></div>
       <div class="conteudo">
-        <span class="tipo">Talhão</span>
-        <h2>Cultivo de feno</h2>
-        <p class="sub">Acompanhamento de irrigação e monitoramento experimental de pragas.</p>
+        <div class="resumo">
+          <span class="tipo">Talhão</span>
+          <h2>Cultivo de feno</h2>
+          <p class="sub">Acompanhamento de irrigação e monitoramento experimental de pragas.</p>
+        </div>
         <div class="detalhes">
           <div class="detalhe"><span>Estação meteorológica</span><strong>HYD01</strong></div>
           <div class="detalhe"><span>Local de referência</span><strong>Hayden, Colorado</strong></div>
