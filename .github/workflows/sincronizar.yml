@@ -15,7 +15,6 @@ on:
       - 'talhoes.html'
   schedule:
     - cron: '17 */6 * * *'
-    - cron: '47 */6 * * *'
   workflow_dispatch:
 
 permissions:
