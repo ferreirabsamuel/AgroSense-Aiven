@@ -1,5 +1,9 @@
 # AgroSense
 
+## Modelo lógico
+
+O modelo lógico das tabelas e relacionamentos está em [`docs/modelo_logico.md`](docs/modelo_logico.md).
+
 Recomenda quando regar a partir da umidade do solo, da chuva medida e da previsão de chuva, e estima o risco de
 praga (gorgulho-da-alfafa). Os dados vêm de duas APIs gratuitas, sem cadastro: a **CoAgMET** (estação HYD01, em
 Hayden, Colorado, com solo e clima) e a **Open-Meteo** (previsão de chuva e de clima em 31 cenários). Tudo fica num
@@ -8,7 +12,7 @@ banco MySQL, e o resultado aparece num painel que abre no navegador. O acesso te
 ## O que você precisa
 
 - Windows, com internet.
-- **MySQL Server 8 e MySQL Workbench**, com o usuário `root` e a senha `root` (os scripts se conectam assim).
+- **MySQL Server 8 e MySQL Workbench**, com o usuário `root` e uma conta local com credenciais definidas no MySQL.
 - **Python 3.12 ou mais novo** ([python.org](https://www.python.org/downloads/)). Na instalação, marque
   "Add python.exe to PATH".
 
@@ -19,7 +23,7 @@ Se usar outra pasta, troque `C:\agrosense` pelo seu caminho nos comandos abaixo.
 
 ## Passo 2. Criar o banco no Workbench
 
-1. Abra o Workbench e entre na conexão local (usuário `root`, senha `root`).
+1. Abra o Workbench e entre na conexão local (usuário `root`, com senha definida para a instalação local).
 2. Numa aba de consulta, rode:
    ```sql
    create database agrosensea3;
@@ -340,7 +344,7 @@ Para ver o painel do banco de teste: `set AGROSENSE_BANCO=agrosensea3_teste` e d
 
 | Mensagem ou sintoma | O que fazer |
 |---|---|
-| `Access denied for user 'root'` | a senha do MySQL não é `root`; os scripts usam `root`/`root` |
+| `Access denied for user 'root'` | a senha do MySQL não é `root`; os scripts usam as credenciais locais configuradas |
 | `Can't connect to MySQL server on 'localhost'` | o MySQL está parado: abra **Serviços** do Windows, procure **MySQL80** (ou parecido) e clique em Iniciar |
 | `No module named pymysql` (ou `pandas`, `bcrypt`, `mysql`) | o comando usou outro Python: rode com `.venv\Scripts\python`, como nos exemplos. Se continuar, rode `.venv\Scripts\pip install -r requirements.txt` |
 | `Defina a variável de ambiente DB_USER` (ou `DB_PASSWORD`) | rode as linhas do `$env:DB_USER` e do `$env:DB_PASSWORD` na mesma janela do PowerShell, antes do `auth.py` (passo 9) |
