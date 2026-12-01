@@ -1,4 +1,4 @@
-# Modelo lógico do AgroSense AI
+# Modelo lógico do AgroSense
 
 O modelo abaixo representa as 13 tabelas do esquema atual: 12 operacionais e `usuarios`, usada para autenticação.
 
