@@ -1,0 +1,63 @@
+name: Recuperar sincronizacao atrasada
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/recuperar_sincronizacao.yml'
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: agrosense-verificador-sincronizacao
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Iniciar coleta se a ultima sincronizacao estiver vencida
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_WORKFLOW_ID: "433438890"
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/${SYNC_WORKFLOW_ID}/runs?per_page=100"
+          runs="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${api}")"
+
+          ativa="$(jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress")] | length' <<<"${runs}")"
+          if (( ativa > 0 )); then
+            echo "Ja existe uma sincronizacao na fila ou em execucao; nenhuma nova sera iniciada."
+            exit 0
+          fi
+
+          ultima="$(jq -r '[.workflow_runs[] | select(.conclusion == "success")] | sort_by(.updated_at) | last | .updated_at // empty' <<<"${runs}")"
+          agora="$(date -u +%s)"
+          if [[ -n "${ultima}" ]]; then
+            ultima_epoch="$(date -u -d "${ultima}" +%s)"
+            idade=$((agora - ultima_epoch))
+            if (( idade < 21600 )); then
+              echo "Ultima sincronizacao concluida ha ${idade} segundos; intervalo minimo de 6 horas ainda nao atingido."
+              exit 0
+            fi
+          else
+            echo "Nenhuma sincronizacao concluida encontrada; iniciando a coleta."
+          fi
+
+          echo "Sincronizacao atrasada; solicitando uma nova execucao do workflow principal."
+          dispatch="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/${SYNC_WORKFLOW_ID}/dispatches"
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d '{"ref":"main"}' "${dispatch}"
+          echo "Execucao de recuperacao solicitada."
